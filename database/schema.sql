@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Riwh0eW6lhuun9iJY4jUW0fD2gP2pt4tEi1opsdxh34gTSgk1hZ1YMsx7CWd66t
+\restrict oFHbTBchaGf9LuGpkOMWzTngHPWVbkbb9G86n4fIF5n3ZQRJOeDr4gaqL6Kr4Ex
 
 -- Dumped from database version 16.15
 -- Dumped by pg_dump version 16.15
@@ -17,6 +17,84 @@ SET check_function_bodies = false;
 SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
+
+--
+-- Name: eliminar_datos_de_prueba(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.eliminar_datos_de_prueba() RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE
+    -- Cabeceras que pierden alguna línea. Se guardan para borrar solo las que queden
+    -- vacías por esta limpieza.
+    ventas_afectadas  integer[];
+    compras_afectadas integer[];
+BEGIN
+    -- Los filtros están fijos y no se reciben como parámetros, para que la función no
+    -- pueda usarse con otros criterios.
+
+    -- Líneas de ventas de usuarios de prueba o de productos de prueba.
+    WITH eliminadas AS (
+        DELETE FROM detalle_ventas d
+        USING ventas v, usuarios u, productos p
+        WHERE v.id_venta = d.id_venta
+          AND u.id_usuario = v.id_usuario
+          AND p.id_producto = d.id_producto
+          AND (u.correo LIKE 'test-%' OR p.codigo LIKE 'TEST-%')
+        RETURNING d.id_venta
+    )
+    SELECT array_agg(DISTINCT id_venta) INTO ventas_afectadas FROM eliminadas;
+
+    -- Una venta real que además tenga un producto real conserva su cabecera y esa línea.
+    DELETE FROM ventas v
+    WHERE v.id_venta = ANY (ventas_afectadas)
+      AND NOT EXISTS (SELECT 1 FROM detalle_ventas d WHERE d.id_venta = v.id_venta);
+
+    -- Cabeceras de usuarios de prueba insertadas sin detalle por una prueba de repositorio.
+    DELETE FROM ventas v
+    USING usuarios u
+    WHERE u.id_usuario = v.id_usuario
+      AND u.correo LIKE 'test-%';
+
+    -- Lo mismo para las compras, con los proveedores de prueba.
+    WITH eliminadas AS (
+        DELETE FROM detalle_compras d
+        USING compras c, proveedores pr, productos p
+        WHERE c.id_compra = d.id_compra
+          AND pr.id_proveedor = c.id_proveedor
+          AND p.id_producto = d.id_producto
+          AND (pr.nombre LIKE 'TEST-%' OR p.codigo LIKE 'TEST-%')
+        RETURNING d.id_compra
+    )
+    SELECT array_agg(DISTINCT id_compra) INTO compras_afectadas FROM eliminadas;
+
+    DELETE FROM compras c
+    WHERE c.id_compra = ANY (compras_afectadas)
+      AND NOT EXISTS (SELECT 1 FROM detalle_compras d WHERE d.id_compra = c.id_compra);
+
+    DELETE FROM compras c
+    USING proveedores pr
+    WHERE pr.id_proveedor = c.id_proveedor
+      AND pr.nombre LIKE 'TEST-%';
+
+    DELETE FROM productos WHERE codigo LIKE 'TEST-%';
+    DELETE FROM proveedores WHERE nombre LIKE 'TEST-%';
+
+    -- Si un usuario de prueba anuló una venta real, la llave foránea detiene la limpieza
+    -- con un error. Es intencional: borrar al responsable dañaría el registro de RF-10.
+    PERFORM eliminar_usuarios_de_prueba();
+END;
+$$;
+
+
+--
+-- Name: FUNCTION eliminar_datos_de_prueba(); Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON FUNCTION public.eliminar_datos_de_prueba() IS 'Borra ventas, compras, productos, proveedores y usuarios de las pruebas (prefijos TEST- y test-). No ajusta el stock de productos reales. Solo la usan las pruebas; la aplicación no la llama.';
+
 
 --
 -- Name: eliminar_usuarios_de_prueba(); Type: FUNCTION; Schema: public; Owner: -
@@ -294,7 +372,13 @@ ALTER SEQUENCE public.usuarios_id_usuario_seq OWNED BY public.usuarios.id_usuari
 CREATE TABLE public.ventas (
     id_venta integer NOT NULL,
     fecha date DEFAULT CURRENT_DATE NOT NULL,
-    id_usuario integer NOT NULL
+    id_usuario integer NOT NULL,
+    estado character varying(20) DEFAULT 'REGISTRADA'::character varying NOT NULL,
+    fecha_anulacion timestamp with time zone,
+    motivo_anulacion character varying(255),
+    id_usuario_anulacion integer,
+    CONSTRAINT chk_ventas_anulacion CHECK (((((estado)::text = 'ANULADA'::text) AND (fecha_anulacion IS NOT NULL) AND (motivo_anulacion IS NOT NULL) AND (id_usuario_anulacion IS NOT NULL)) OR (((estado)::text = 'REGISTRADA'::text) AND (fecha_anulacion IS NULL) AND (motivo_anulacion IS NULL) AND (id_usuario_anulacion IS NULL)))),
+    CONSTRAINT chk_ventas_estado CHECK (((estado)::text = ANY ((ARRAY['REGISTRADA'::character varying, 'ANULADA'::character varying])::text[])))
 );
 
 
@@ -463,10 +547,45 @@ ALTER TABLE ONLY public.ventas
 
 
 --
+-- Name: idx_compras_fecha; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_compras_fecha ON public.compras USING btree (fecha);
+
+
+--
+-- Name: idx_compras_id_proveedor; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_compras_id_proveedor ON public.compras USING btree (id_proveedor);
+
+
+--
+-- Name: idx_detalle_compras_id_producto; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_detalle_compras_id_producto ON public.detalle_compras USING btree (id_producto);
+
+
+--
+-- Name: idx_detalle_ventas_id_producto; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_detalle_ventas_id_producto ON public.detalle_ventas USING btree (id_producto);
+
+
+--
 -- Name: idx_productos_id_categoria; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_productos_id_categoria ON public.productos USING btree (id_categoria);
+
+
+--
+-- Name: idx_ventas_fecha; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_ventas_fecha ON public.ventas USING btree (fecha);
 
 
 --
@@ -533,8 +652,16 @@ ALTER TABLE ONLY public.ventas
 
 
 --
+-- Name: ventas fk_venta_usuario_anulacion; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ventas
+    ADD CONSTRAINT fk_venta_usuario_anulacion FOREIGN KEY (id_usuario_anulacion) REFERENCES public.usuarios(id_usuario);
+
+
+--
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Riwh0eW6lhuun9iJY4jUW0fD2gP2pt4tEi1opsdxh34gTSgk1hZ1YMsx7CWd66t
+\unrestrict oFHbTBchaGf9LuGpkOMWzTngHPWVbkbb9G86n4fIF5n3ZQRJOeDr4gaqL6Kr4Ex
 
