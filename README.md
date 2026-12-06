@@ -12,6 +12,7 @@ Módulos de **gestión de productos** y **gestión de proveedores** del Sistema 
 | GA7-220501096-AA3-EV01 – Codificación de módulos del software stand-alone, web y móvil | Módulo web de gestión de proveedores | `v3.0.0` |
 | GA7-220501096-AA4-EV03 – Componente front-end del proyecto formativo y proyectos de clase | Front-end en React del módulo de productos | `v4.0.0` |
 | GA7-220501096-AA5-EV01 – Diseño y desarrollo de servicios web – caso | Servicio web REST de registro e inicio de sesión con JWT | `v5.0.0` |
+| GA7-220501096-AA5-EV02 – Testing de la API con Postman | Pruebas de la API de autenticación con Postman | `v6.0.0` |
 
 ## Descripción
 
@@ -543,16 +544,7 @@ Para la prueba 10 se abren http://localhost:8080/productos y http://localhost:80
 
 #### Colección de Postman
 
-`docs/postman/Super-Inter-Autenticacion.postman_collection.json` tiene 6 peticiones con pruebas automáticas (`pm.test`), en este orden:
-
-1. Registro correcto (`201`). Genera un correo `test-postman-<marca de tiempo>@ejemplo.com` en cada ejecución, para poder repetir la colección.
-2. Registro duplicado con el correo en mayúsculas (`409`).
-3. Login correcto (`200`). Guarda el token en la variable `{{token}}`.
-4. Login fallido (`401`).
-5. Perfil con token (`200`). Envía `Authorization: Bearer {{token}}`.
-6. Perfil sin token (`401`).
-
-Se importa en Postman (*Import*) y se ejecuta con el *Collection Runner*. La variable `baseUrl` vale `http://localhost:8080`.
+La colección de `docs/postman/` se amplió de 6 a 12 peticiones en AA5-EV02. Está descrita en [Testing de la API con Postman](#testing-de-la-api-con-postman-aa5-ev02).
 
 #### Verificación en la base de datos y limpieza
 
@@ -580,6 +572,53 @@ psql -U postgres -h localhost -p 5434 -d super-inter \
 - **Pantalla de inicio de sesión** en el front-end en React y en las JSP.
 - **Gestión de usuarios y roles por el administrador (HU4):** consultar usuarios y cambiar su rol. Requerirá una migración con permiso `UPDATE` sobre `usuarios`.
 - **Token inválido en rutas públicas:** si una petición a una ruta pública trae `Authorization: Bearer` con un token inválido, Spring Security responde `401`. Es el comportamiento normal del resource server; hay que tenerlo en cuenta cuando el front-end empiece a enviar el token.
+
+## Testing de la API con Postman (AA5-EV02)
+
+Pruebas de los tres endpoints de autenticación construidos en AA5-EV01.
+
+- Endpoints, con ejemplos de peticiones y respuestas: [`ENDPOINTS.md`](ENDPOINTS.md)
+- Documento de pruebas con los pantallazos: [`docs/pruebas/aa5-ev02/Documento_Pruebas_AA5_EV02.docx`](docs/pruebas/aa5-ev02/Documento_Pruebas_AA5_EV02.docx) y su versión en [PDF](docs/pruebas/aa5-ev02/Documento_Pruebas_AA5_EV02.pdf)
+
+### Importar y ejecutar en Postman
+
+1. Iniciar el backend con `./mvnw spring-boot:run`.
+2. En Postman, *Import* y elegir los dos archivos de `docs/postman/`: la colección `Super-Inter-Autenticacion.postman_collection.json` y el entorno `Super-Inter-Local.postman_environment.json`.
+3. Seleccionar el entorno **Super Inter - Local**, que define `baseUrl` = `http://localhost:8080`.
+4. En el menú de la colección, *Run*, con las 12 peticiones y 1 iteración.
+
+Las peticiones se ejecutan en orden, porque unas usan datos de las anteriores (el correo registrado y el token). Cada ejecución genera correos nuevos con el prefijo `test-`, así que la colección se puede repetir.
+
+### Ejecutar con Newman
+
+```bash
+npx newman@6 run docs/postman/Super-Inter-Autenticacion.postman_collection.json -e docs/postman/Super-Inter-Local.postman_environment.json
+```
+
+### Casos de prueba y resultados
+
+| Caso | Endpoint | Descripción | Código | Pruebas superadas |
+|---|---|---|---|---|
+| 1 | `POST /api/auth/registro` | Registro correcto | `201` | 8 de 8 |
+| 2 | `POST /api/auth/registro` | Registro que intenta elegir el rol ADMINISTRADOR (queda CAJERO) | `201` | 5 de 5 |
+| 3 | `POST /api/auth/registro` | Registro con el correo duplicado en mayúsculas | `409` | 5 de 5 |
+| 4 | `POST /api/auth/registro` | Registro con datos inválidos | `400` | 6 de 6 |
+| 5 | `POST /api/auth/registro` | Registro con una contraseña de más de 72 bytes | `400` | 6 de 6 |
+| 6 | `POST /api/auth/login` | Login correcto; guarda el token | `200` | 8 de 8 |
+| 7 | `POST /api/auth/login` | Login con contraseña incorrecta | `401` | 5 de 5 |
+| 8 | `POST /api/auth/login` | Login con correo inexistente; misma respuesta que el caso 7 | `401` | 4 de 4 |
+| 9 | `POST /api/auth/login` | Login con campos vacíos | `400` | 6 de 6 |
+| 10 | `GET /api/auth/perfil` | Perfil con token | `200` | 5 de 5 |
+| 11 | `GET /api/auth/perfil` | Perfil sin token | `401` | 6 de 6 |
+| 12 | `GET /api/auth/perfil` | Perfil con la firma del token alterada | `401` | 7 de 7 |
+
+Todas las peticiones comprueban además que la respuesta sea JSON y que tarde menos de 5000 ms (RNF-06). Esas dos pruebas están incluidas en el total de cada caso.
+
+| Ejecución | Peticiones | Pruebas | Fallos | Tiempo promedio |
+|---|---|---|---|---|
+| Collection Runner (Postman 11.86.1) | 12 | 71 | 0 | 106 ms |
+| Newman, primera ejecución | 12 | 71 | 0 | 194 ms |
+| Newman, segunda ejecución | 12 | 71 | 0 | 99 ms |
 
 ## Uso de JDBC
 
@@ -653,6 +692,16 @@ La consulta del inventario disponible se implementa en `/productos` (`ProductoLi
 | Modelo conceptual y lógico | Entidad USUARIO: `id_usuario`, `nombre`, `correo`, `contrasena`, `rol` |
 | Diagrama de clases (GA4-220501095-AA2-EV04) | Clase `Usuario`; su operación `iniciarSesion()` está en `AutenticacionService.iniciarSesion` |
 
+### Testing de la API con Postman (AA5-EV02)
+
+| Artefacto | Aplicación |
+|---|---|
+| RNF-01 (autenticación mediante usuario y contraseña) | Casos 6 a 9: login correcto, credenciales incorrectas y campos vacíos |
+| RNF-03 (información sensible almacenada en la base de datos) | Casos 1 y 10: la respuesta no incluye la contraseña; el caso 1 comprueba también que no salga su hash |
+| RNF-06 (tiempo de respuesta de las consultas inferior a 5 segundos) | Prueba común a las 12 peticiones, en el script de la colección |
+| RF-17 (creación de usuarios con roles y permisos específicos) | Casos 1 a 5: registro de usuarios y sus validaciones |
+| Regla de negocio 3 (solo el administrador modifica parámetros) | Caso 2: se ignora el rol `ADMINISTRADOR` enviado y se asigna `CAJERO` |
+
 ### Ajustes justificados
 
 - **Columna `codigo`:** RF-01 y la regla de negocio 1 exigen un código único que el modelo lógico no incluía. Se agregó con restricción `UNIQUE` (`database/migrations/001_ajustes_modulo_productos.sql`).
@@ -709,7 +758,9 @@ database/
 ├── usuario_aplicacion.sql   Usuario de la aplicación con mínimo privilegio
 └── migrations/              Historial de cambios sobre la base de datos
 
-docs/postman/                Colección de Postman del servicio de autenticación (AA5-EV01)
+docs/postman/                Colección y entorno de Postman (AA5-EV01 y AA5-EV02)
+docs/pruebas/aa5-ev02/       Documento de pruebas y pantallazos (AA5-EV02)
+ENDPOINTS.md                 Endpoints de la API con ejemplos (AA5-EV02)
 
 frontend/                    Front-end en React del módulo de productos (AA4-EV03)
 ├── package.json             Dependencias y scripts (dev, build, lint, format, test)
@@ -745,7 +796,7 @@ Cada módulo se organiza por capas (`domain`, `repository`, `dto`, `service`, `w
 
 - Los commits siguen **Conventional Commits** en español (`feat(proveedor): ...`, `test(proveedor): ...`, `fix(proveedor): ...`).
 - Cada funcionalidad se desarrolla en una rama (`feat/modulo-proveedores`) y se integra a `main` mediante un Pull Request con merge commit.
-- Cada evidencia entregada se marca con una etiqueta de versión (`v1.0.0`, `v2.0.0`, `v3.0.0`, `v4.0.0`, `v5.0.0`).
+- Cada evidencia entregada se marca con una etiqueta de versión (`v1.0.0`, `v2.0.0`, `v3.0.0`, `v4.0.0`, `v5.0.0`, `v6.0.0`).
 - Los cambios en la base de datos se registran como migraciones numeradas. Una migración aplicada no se modifica.
 - El archivo `.env` con las credenciales está excluido del repositorio; `.env.example` sirve de plantilla.
 

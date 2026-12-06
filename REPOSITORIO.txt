@@ -1,17 +1,18 @@
-Evidencia GA7-220501096-AA5-EV01 - Diseño y desarrollo de servicios web - caso
+Evidencia GA7-220501096-AA5-EV02 - Testing de la API con Postman
 Aprendiz: Andrés Felipe Zambrano Velasquez
 
 Repositorio del proyecto:
 https://github.com/andresfzv-dev/Super-Inter-Sena
 
-Versión entregada: v5.0.0
-Módulo codificado: servicio web de registro e inicio de sesión (API REST con JWT)
+Versión entregada: v6.0.0
+Contenido: testing de la API de autenticación con Postman
 
 Versiones anteriores:
 - v1.0.0: evidencia GA7-220501096-AA2-EV01
 - v2.0.0: evidencia GA7-220501096-AA2-EV02
 - v3.0.0: evidencia GA7-220501096-AA3-EV01
 - v4.0.0: evidencia GA7-220501096-AA4-EV03
+- v5.0.0: evidencia GA7-220501096-AA5-EV01
 
 
 ENDPOINTS
@@ -19,7 +20,9 @@ ENDPOINTS
 Los endpoints de la API, con ejemplos de peticiones y respuestas, están en ENDPOINTS.md
 (raíz del repositorio).
 
-Documentación completa en README.md, sección "Servicio web de autenticación (AA5-EV01)".
+Documentación completa en README.md, secciones "Servicio web de autenticación (AA5-EV01)"
+y "Testing de la API con Postman (AA5-EV02)".
+Documento de pruebas: docs/pruebas/aa5-ev02/Documento_Pruebas_AA5_EV02.docx (y .pdf)
 Colección de Postman: docs/postman/Super-Inter-Autenticacion.postman_collection.json
 Entorno de Postman:   docs/postman/Super-Inter-Local.postman_environment.json
 
@@ -102,6 +105,14 @@ psql -U postgres -h localhost -p 5434 -d super-inter \
   -c "DELETE FROM usuarios WHERE correo LIKE 'test-%';" \
   -c "DELETE FROM proveedores WHERE nombre LIKE 'TEST-%';" \
   -c "COMMIT;"
+
+
+PRUEBAS CON POSTMAN
+-------------------
+Collection Runner: 12 peticiones, 71 pruebas, 0 fallos
+Newman:            12 peticiones, 71 pruebas, 0 fallos (dos ejecuciones seguidas)
+  npx newman@6 run docs/postman/Super-Inter-Autenticacion.postman_collection.json \
+    -e docs/postman/Super-Inter-Local.postman_environment.json
 
 
 PRUEBAS AUTOMÁTICAS
