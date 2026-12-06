@@ -1,225 +1,833 @@
 {
   "info": {
     "_postman_id": "6f1d2c1e-5a3b-4c8e-9f2a-aa5e01000001",
-    "name": "Super Inter - Autenticación (AA5-EV01)",
-    "description": "Servicio web de registro e inicio de sesión de Super Inter (evidencia GA7-220501096-AA5-EV01).\n\nEjecutar las peticiones en orden (o con el Collection Runner). La petición 1 genera un correo nuevo con el prefijo test- en cada ejecución, para poder repetir la colección sin conflictos; la petición 3 guarda el token en la variable {{token}}, que usa la petición 5.\n\nRequisito: backend en ejecución con ./mvnw spring-boot:run.",
+    "name": "Super Inter - API de autenticación (AA5-EV01 / AA5-EV02)",
+    "description": "Pruebas de la API de registro e inicio de sesión de Super Inter.\n\n- Construcción de la API: evidencia GA7-220501096-AA5-EV01 (v5.0.0).\n- Testing con Postman: evidencia GA7-220501096-AA5-EV02 (v6.0.0).\n\n## Requisitos\n\n1. Backend en ejecución: `./mvnw spring-boot:run` (http://localhost:8080), con PostgreSQL activo.\n2. Importar también el entorno `Super-Inter-Local.postman_environment.json` y seleccionarlo: define `{{baseUrl}}`.\n\n## Orden de ejecución\n\nEjecutar la colección completa con el Collection Runner, o las peticiones una por una en el orden numérico. Hay dependencias entre ellas:\n\n- La 1 genera el correo `{{correo}}` (prefijo `test-`) que usan la 3, la 6, la 7 y la 10.\n- La 6 guarda el token en `{{token}}`, que usan la 10 y la 12.\n- La 7 guarda el cuerpo del 401 en `{{cuerpoLogin401}}`, que compara la 8.\n\nCada ejecución genera correos nuevos, así que la colección se puede repetir sin conflictos.\n\n## Pruebas comunes\n\nEl script de pruebas de la colección se aplica a todas las peticiones: tiempo de respuesta menor a 5000 ms (RNF-06) y respuesta en formato JSON.\n\n## Limpieza de los usuarios de prueba\n\nLos usuarios creados tienen correos que empiezan por `test-`. Para borrarlos (como postgres):\n\n```\npsql -U postgres -h localhost -p 5434 -d super-inter -c \"DELETE FROM usuarios WHERE correo LIKE 'test-%';\"\n```\n\nAntes de exportar la colección, dejar vacías las variables `token`, `tokenAlterado`, `correo`, `correoMayusculas`, `correoRol` y `cuerpoLogin401`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "auth": {
+    "type": "noauth"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Pruebas comunes a todas las peticiones de la colección.",
+          "// RNF-06: el tiempo de respuesta de las consultas debe ser inferior a 5 segundos.",
+          "pm.test('Tiempo de respuesta menor a 5000 ms (RNF-06)', () => {",
+          "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "});",
+          "// La API responde JSON tanto en los éxitos (application/json) como en los errores",
+          "// (application/problem+json); se comprueba la cabecera y que el cuerpo se pueda leer.",
+          "pm.test('La respuesta es JSON', () => {",
+          "    pm.expect(pm.response.headers.get('Content-Type')).to.include('json');",
+          "    pm.expect(() => pm.response.json()).to.not.throw();",
+          "});"
+        ]
+      }
+    }
+  ],
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "correo", "value": "" },
-    { "key": "correoMayusculas", "value": "" },
-    { "key": "contrasena", "value": "Clave-Segura-2026" },
-    { "key": "token", "value": "" }
+    {
+      "key": "contrasena",
+      "value": "Clave-Segura-2026",
+      "type": "string",
+      "description": "Contraseña de los usuarios de prueba. No es una credencial real: solo se usa con correos test- que se borran."
+    },
+    {
+      "key": "correo",
+      "value": "",
+      "type": "string",
+      "description": "Generada por la petición 1."
+    },
+    {
+      "key": "correoMayusculas",
+      "value": "",
+      "type": "string",
+      "description": "Generada por la petición 1."
+    },
+    {
+      "key": "correoRol",
+      "value": "",
+      "type": "string",
+      "description": "Generada por la petición 2."
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string",
+      "description": "Guardada por la petición 6."
+    },
+    {
+      "key": "cuerpoLogin401",
+      "value": "",
+      "type": "string",
+      "description": "Guardada por la petición 7."
+    },
+    {
+      "key": "tokenAlterado",
+      "value": "",
+      "type": "string",
+      "description": "Generada por la petición 12."
+    }
   ],
   "item": [
     {
-      "name": "1. Registro correcto (201)",
-      "event": [
+      "name": "1. Registro",
+      "description": "POST /api/auth/registro: registro público de usuarios. Respuestas: 201, 400 y 409.",
+      "item": [
         {
-          "listen": "prerequest",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "// Correo único por ejecución. El prefijo test- permite borrarlo luego con el SQL de limpieza.",
-              "const correo = `test-postman-${Date.now()}@ejemplo.com`;",
-              "pm.collectionVariables.set('correo', correo);",
-              "pm.collectionVariables.set('correoMayusculas', correo.toUpperCase());"
-            ]
+          "name": "1. Registro correcto (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Correo único por ejecución para que la colección se pueda repetir sin choques (409).",
+                  "// El prefijo test- permite borrarlo después con el SQL de limpieza.",
+                  "const correo = `test-postman-${Date.now()}@ejemplo.com`;",
+                  "pm.collectionVariables.set('correo', correo);",
+                  "// Mismo correo en mayúsculas y con espacios: la petición 3 comprueba que se normaliza.",
+                  "pm.collectionVariables.set('correoMayusculas', '  ' + correo.toUpperCase() + ' ');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cuerpo = pm.response.json();",
+                  "const contrasena = pm.collectionVariables.get('contrasena');",
+                  "",
+                  "pm.test('Responde 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Content-Type es application/json', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Mensaje \"Usuario registrado correctamente\"', () => {",
+                  "    pm.expect(cuerpo.mensaje).to.eql('Usuario registrado correctamente');",
+                  "});",
+                  "pm.test('Devuelve el usuario creado con su id y el correo enviado', () => {",
+                  "    pm.expect(cuerpo.usuario.idUsuario).to.be.a('number');",
+                  "    pm.expect(cuerpo.usuario.nombre).to.eql('Usuario de Prueba Postman');",
+                  "    pm.expect(cuerpo.usuario.correo).to.eql(pm.collectionVariables.get('correo'));",
+                  "});",
+                  "pm.test('El servidor asigna el rol CAJERO', () => pm.expect(cuerpo.usuario.rol).to.eql('CAJERO'));",
+                  "pm.test('La respuesta no incluye la contraseña ni su hash', () => {",
+                  "    pm.expect(cuerpo.usuario).to.not.have.property('contrasena');",
+                  "    pm.expect(cuerpo.usuario).to.not.have.property('contrasenaCifrada');",
+                  "    pm.expect(pm.response.text()).to.not.include(contrasena);",
+                  "    // Prefijo de los hash de BCrypt: no debe salir ningún hash por la API (RNF-03).",
+                  "    pm.expect(pm.response.text()).to.not.include('$2a$');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario de Prueba Postman\",\n  \"correo\": \"{{correo}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro"
+              ]
+            },
+            "description": "**Objetivo:** registrar un usuario nuevo con datos válidos.\n\n**Resultado esperado:** 201 Created con el mensaje \"Usuario registrado correctamente\", el rol CAJERO asignado por el servidor y sin la contraseña ni su hash en la respuesta.\n\nEl script previo genera un correo único con el prefijo test- y lo guarda en {{correo}}; las peticiones 3, 6, 7 y 10 lo reutilizan."
           }
         },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const cuerpo = pm.response.json();",
-              "pm.test('Responde 201', () => pm.response.to.have.status(201));",
-              "pm.test('Mensaje de registro', () => pm.expect(cuerpo.mensaje).to.eql('Usuario registrado correctamente'));",
-              "pm.test('Rol asignado CAJERO', () => pm.expect(cuerpo.usuario.rol).to.eql('CAJERO'));",
-              "pm.test('La respuesta no incluye la contraseña', () => {",
-              "    pm.expect(cuerpo.usuario).to.not.have.property('contrasena');",
-              "    pm.expect(pm.response.text()).to.not.include(pm.collectionVariables.get('contrasena'));",
-              "});"
-            ]
+          "name": "2. Registro que intenta elegir el rol ADMINISTRADOR (201, queda CAJERO)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Segundo correo único: este usuario es distinto del de la petición 1.",
+                  "pm.collectionVariables.set('correoRol', `test-postman-rol-${Date.now()}@ejemplo.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cuerpo = pm.response.json();",
+                  "",
+                  "pm.test('Responde 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Registra el correo enviado', () => {",
+                  "    pm.expect(cuerpo.usuario.correo).to.eql(pm.collectionVariables.get('correoRol'));",
+                  "});",
+                  "pm.test('Ignora el rol ADMINISTRADOR enviado y asigna CAJERO', () => {",
+                  "    pm.expect(cuerpo.usuario.rol).to.eql('CAJERO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario que pide ser administrador\",\n  \"correo\": \"{{correoRol}}\",\n  \"contrasena\": \"{{contrasena}}\",\n  \"rol\": \"ADMINISTRADOR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro"
+              ]
+            },
+            "description": "**Objetivo:** comprobar que quien se registra no puede elegir su rol (mínimo privilegio, regla de negocio 3).\n\n**Resultado esperado:** 201 Created; el campo \"rol\" del JSON se ignora y el usuario queda como CAJERO.\n\nUsa un segundo correo generado en el script previo ({{correoRol}})."
+          }
+        },
+        {
+          "name": "3. Registro con el correo duplicado en mayúsculas (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cuerpo = pm.response.json();",
+                  "const correo = pm.collectionVariables.get('correo');",
+                  "",
+                  "pm.test('Responde 409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('Title \"Conflicto con el estado actual\"', () => {",
+                  "    pm.expect(cuerpo.title).to.eql('Conflicto con el estado actual');",
+                  "});",
+                  "pm.test('Detail indica el correo duplicado en minúsculas', () => {",
+                  "    pm.expect(cuerpo.detail).to.eql('Ya existe un usuario registrado con el correo ' + correo);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Otro Usuario\",\n  \"correo\": \"{{correoMayusculas}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro"
+              ]
+            },
+            "description": "**Objetivo:** comprobar que no se puede registrar dos veces el mismo correo, aunque se escriba en mayúsculas y con espacios.\n\n**Resultado esperado:** 409 Conflict en formato ProblemDetail, con title \"Conflicto con el estado actual\" y el correo ya normalizado a minúsculas en detail."
+          }
+        },
+        {
+          "name": "4. Registro con datos inválidos (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cuerpo = pm.response.json();",
+                  "",
+                  "pm.test('Responde 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Title \"Datos inválidos\"', () => {",
+                  "    pm.expect(cuerpo.title).to.eql('Datos inválidos');",
+                  "    pm.expect(cuerpo.detail).to.eql('Uno o más campos tienen valores inválidos');",
+                  "});",
+                  "pm.test('\"errores\" trae exactamente los campos nombre, correo y contrasena', () => {",
+                  "    pm.expect(Object.keys(cuerpo.errores)).to.have.members(['nombre', 'correo', 'contrasena']);",
+                  "});",
+                  "pm.test('Mensajes de error de cada campo', () => {",
+                  "    pm.expect(cuerpo.errores.nombre).to.eql('El nombre es obligatorio');",
+                  "    pm.expect(cuerpo.errores.correo).to.eql('El correo no tiene un formato válido');",
+                  "    pm.expect(cuerpo.errores.contrasena).to.eql('La contraseña debe tener al menos 8 caracteres');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"\",\n  \"correo\": \"correo-sin-arroba\",\n  \"contrasena\": \"1234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro"
+              ]
+            },
+            "description": "**Objetivo:** comprobar las validaciones del registro: nombre vacío, correo sin formato válido y contraseña de menos de 8 caracteres.\n\n**Resultado esperado:** 400 Bad Request con title \"Datos inválidos\" y el objeto \"errores\" con un mensaje por cada campo: nombre, correo y contrasena."
+          }
+        },
+        {
+          "name": "5. Registro con una contraseña de más de 72 bytes (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cuerpo = pm.response.json();",
+                  "",
+                  "pm.test('Responde 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Title \"Datos inválidos\"', () => pm.expect(cuerpo.title).to.eql('Datos inválidos'));",
+                  "pm.test('El único campo con error es contrasena', () => {",
+                  "    pm.expect(Object.keys(cuerpo.errores)).to.eql(['contrasena']);",
+                  "});",
+                  "pm.test('Mensaje del límite de 72 bytes', () => {",
+                  "    pm.expect(cuerpo.errores.contrasena)",
+                  "        .to.eql('La contraseña no puede superar 72 bytes (las letras con tilde y la ñ ocupan 2)');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario Contraseña Larga\",\n  \"correo\": \"test-postman-bytes@ejemplo.com\",\n  \"contrasena\": \"ññññññññññññññññññññññññññññññññññññññññ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro"
+              ]
+            },
+            "description": "**Objetivo:** comprobar el límite de 72 bytes de la contraseña. Se envían 40 letras \"ñ\": son 40 caracteres (cumple el mínimo de 8), pero 80 bytes en UTF-8, porque cada \"ñ\" ocupa 2 bytes. BCrypt solo procesa 72 bytes.\n\n**Resultado esperado:** 400 Bad Request con un único error, en el campo contrasena: \"La contraseña no puede superar 72 bytes (las letras con tilde y la ñ ocupan 2)\". El usuario no se crea."
           }
         }
-      ],
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nombre\": \"Usuario de Prueba Postman\",\n  \"correo\": \"{{correo}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}"
-        },
-        "url": {
-          "raw": "{{baseUrl}}/api/auth/registro",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "auth", "registro"]
-        },
-        "description": "Registro público. No se envía rol: todo usuario registrado queda como CAJERO."
-      }
+      ]
     },
     {
-      "name": "2. Registro duplicado con el correo en mayúsculas (409)",
-      "event": [
+      "name": "2. Inicio de sesión",
+      "description": "POST /api/auth/login: inicio de sesión con correo y contraseña. Respuestas: 200, 400 y 401.",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const cuerpo = pm.response.json();",
-              "pm.test('Responde 409', () => pm.response.to.have.status(409));",
-              "pm.test('Indica el correo duplicado', () => pm.expect(cuerpo.detail).to.eql('Ya existe un usuario registrado con el correo ' + pm.collectionVariables.get('correo')));"
-            ]
+          "name": "6. Login correcto (200, guarda el token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cuerpo = pm.response.json();",
+                  "",
+                  "pm.test('Responde 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Mensaje \"Autenticación satisfactoria\"', () => {",
+                  "    pm.expect(cuerpo.mensaje).to.eql('Autenticación satisfactoria');",
+                  "});",
+                  "pm.test('tipoToken es Bearer', () => pm.expect(cuerpo.tipoToken).to.eql('Bearer'));",
+                  "pm.test('El token es un JWT de 3 partes separadas por puntos', () => {",
+                  "    pm.expect(cuerpo.token).to.be.a('string');",
+                  "    pm.expect(cuerpo.token.split('.')).to.have.lengthOf(3);",
+                  "});",
+                  "pm.test('expiraEn es mayor que 0', () => pm.expect(cuerpo.expiraEn).to.be.above(0));",
+                  "pm.test('Devuelve los datos del usuario autenticado', () => {",
+                  "    pm.expect(cuerpo.usuario.correo).to.eql(pm.collectionVariables.get('correo'));",
+                  "    pm.expect(cuerpo.usuario.rol).to.eql('CAJERO');",
+                  "});",
+                  "",
+                  "// Se guarda solo si la prueba de formato pasó, para no dejar un valor inválido en {{token}}.",
+                  "if (pm.response.code === 200 && typeof cuerpo.token === 'string') {",
+                  "    pm.collectionVariables.set('token', cuerpo.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**Objetivo:** iniciar sesión con el usuario creado en la petición 1 y obtener el token JWT.\n\n**Resultado esperado:** 200 OK con el mensaje \"Autenticación satisfactoria\", tipoToken \"Bearer\", un token JWT (tres partes separadas por puntos) y expiraEn mayor que 0 (segundos de vida del token).\n\nEl script de pruebas guarda el token en la variable de colección {{token}}, que usan las peticiones 10 y 12."
+          }
+        },
+        {
+          "name": "7. Login con contraseña incorrecta (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cuerpo = pm.response.json();",
+                  "",
+                  "pm.test('Responde 401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('Title \"Error en la autenticación\"', () => pm.expect(cuerpo.title).to.eql('Error en la autenticación'));",
+                  "pm.test('Detail \"Correo o contraseña incorrectos\"', () => {",
+                  "    pm.expect(cuerpo.detail).to.eql('Correo o contraseña incorrectos');",
+                  "});",
+                  "",
+                  "// Se guardan solo los campos que la petición 8 debe repetir exactamente.",
+                  "pm.collectionVariables.set('cuerpoLogin401', JSON.stringify({",
+                  "    status: cuerpo.status,",
+                  "    title: cuerpo.title,",
+                  "    detail: cuerpo.detail,",
+                  "}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"contrasena\": \"contrasena-incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**Objetivo:** comprobar que una contraseña incorrecta no permite iniciar sesión.\n\n**Resultado esperado:** 401 Unauthorized con title \"Error en la autenticación\" y detail \"Correo o contraseña incorrectos\".\n\nEl script de pruebas guarda status, title y detail en {{cuerpoLogin401}} para compararlos en la petición 8."
+          }
+        },
+        {
+          "name": "8. Login con correo inexistente (401, mismo cuerpo que la 7)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cuerpo = pm.response.json();",
+                  "const guardado = pm.collectionVariables.get('cuerpoLogin401');",
+                  "",
+                  "pm.test('Responde 401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('Status, title y detail iguales a los de la petición 7', () => {",
+                  "    // Sin la petición 7 no hay con qué comparar: se falla con un mensaje claro.",
+                  "    pm.expect(guardado, 'Ejecute antes la petición 7').to.be.a('string').and.not.empty;",
+                  "    pm.expect({ status: cuerpo.status, title: cuerpo.title, detail: cuerpo.detail })",
+                  "        .to.eql(JSON.parse(guardado));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"test-postman-no-existe@ejemplo.com\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**Objetivo:** comprobar que la API no revela qué correos están registrados.\n\n**Resultado esperado:** 401 Unauthorized con el mismo status, title y detail que la petición 7 (contraseña incorrecta). Si las respuestas fueran distintas, un atacante podría descubrir qué correos existen."
+          }
+        },
+        {
+          "name": "9. Login con campos vacíos (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cuerpo = pm.response.json();",
+                  "",
+                  "pm.test('Responde 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Title \"Datos inválidos\"', () => pm.expect(cuerpo.title).to.eql('Datos inválidos'));",
+                  "pm.test('\"errores\" trae exactamente los campos correo y contrasena', () => {",
+                  "    pm.expect(Object.keys(cuerpo.errores)).to.have.members(['correo', 'contrasena']);",
+                  "});",
+                  "pm.test('Mensajes de campo obligatorio', () => {",
+                  "    pm.expect(cuerpo.errores.correo).to.eql('El correo es obligatorio');",
+                  "    pm.expect(cuerpo.errores.contrasena).to.eql('La contraseña es obligatoria');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"\",\n  \"contrasena\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**Objetivo:** comprobar que el inicio de sesión exige el correo y la contraseña.\n\n**Resultado esperado:** 400 Bad Request con title \"Datos inválidos\" y errores en los campos correo y contrasena."
           }
         }
-      ],
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nombre\": \"Otro Usuario\",\n  \"correo\": \"{{correoMayusculas}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}"
-        },
-        "url": {
-          "raw": "{{baseUrl}}/api/auth/registro",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "auth", "registro"]
-        },
-        "description": "El correo se normaliza a minúsculas, así que el mismo correo en mayúsculas es un duplicado."
-      }
+      ]
     },
     {
-      "name": "3. Login correcto (200, guarda el token)",
-      "event": [
+      "name": "3. Perfil (token)",
+      "description": "GET /api/auth/perfil: endpoint protegido. Exige la cabecera Authorization: Bearer <token>. Respuestas: 200 y 401.",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const cuerpo = pm.response.json();",
-              "pm.test('Responde 200', () => pm.response.to.have.status(200));",
-              "pm.test('Autenticación satisfactoria', () => pm.expect(cuerpo.mensaje).to.eql('Autenticación satisfactoria'));",
-              "pm.test('Entrega un token Bearer', () => {",
-              "    pm.expect(cuerpo.tipoToken).to.eql('Bearer');",
-              "    pm.expect(cuerpo.token).to.be.a('string').and.not.empty;",
-              "});",
-              "// El token queda disponible para la petición 5 como {{token}}.",
-              "pm.collectionVariables.set('token', cuerpo.token);"
-            ]
+          "name": "10. Perfil con token (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cuerpo = pm.response.json();",
+                  "",
+                  "pm.test('Responde 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve los datos del usuario del token', () => {",
+                  "    pm.expect(cuerpo.idUsuario).to.be.a('number');",
+                  "    pm.expect(cuerpo.nombre).to.eql('Usuario de Prueba Postman');",
+                  "    pm.expect(cuerpo.correo).to.eql(pm.collectionVariables.get('correo'));",
+                  "    pm.expect(cuerpo.rol).to.eql('CAJERO');",
+                  "});",
+                  "pm.test('La respuesta no incluye la contraseña', () => {",
+                  "    pm.expect(cuerpo).to.not.have.property('contrasena');",
+                  "    pm.expect(cuerpo).to.not.have.property('contrasenaCifrada');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "perfil"
+              ]
+            },
+            "description": "**Objetivo:** consultar el perfil enviando el token de la petición 6 en la cabecera Authorization: Bearer {{token}} (pestaña Authorization, tipo Bearer Token).\n\n**Resultado esperado:** 200 OK con idUsuario, nombre, correo y rol del usuario dueño del token."
+          }
+        },
+        {
+          "name": "11. Perfil sin token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cuerpo = pm.response.json();",
+                  "",
+                  "pm.test('Responde 401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('Title \"No autenticado\" y status 401 en el cuerpo', () => {",
+                  "    pm.expect(cuerpo.status).to.eql(401);",
+                  "    pm.expect(cuerpo.title).to.eql('No autenticado');",
+                  "});",
+                  "pm.test('Detail indica que se requiere un token', () => {",
+                  "    pm.expect(cuerpo.detail).to.match(/^Se requiere un token de acceso/);",
+                  "});",
+                  "pm.test('Cabecera WWW-Authenticate: Bearer', () => {",
+                  "    pm.expect(pm.response.headers.get('WWW-Authenticate')).to.eql('Bearer');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "perfil"
+              ]
+            },
+            "description": "**Objetivo:** comprobar que el perfil está protegido y no responde sin token.\n\n**Resultado esperado:** 401 Unauthorized en formato ProblemDetail con title \"No autenticado\", detail \"Se requiere un token de acceso…\" y la cabecera WWW-Authenticate: Bearer."
+          }
+        },
+        {
+          "name": "12. Perfil con token alterado (401)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const token = pm.collectionVariables.get('token') || '';",
+                  "const inicioFirma = token.lastIndexOf('.') + 1;",
+                  "",
+                  "// Sin token no hay firma que alterar: se deja vacío y la prueba lo reporta.",
+                  "if (inicioFirma === 0) {",
+                  "    pm.collectionVariables.set('tokenAlterado', '');",
+                  "} else {",
+                  "    const original = token.charAt(inicioFirma);",
+                  "    const reemplazo = original === 'A' ? 'B' : 'A';",
+                  "    pm.collectionVariables.set('tokenAlterado',",
+                  "        token.substring(0, inicioFirma) + reemplazo + token.substring(inicioFirma + 1));",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cuerpo = pm.response.json();",
+                  "const token = pm.collectionVariables.get('token');",
+                  "const alterado = pm.collectionVariables.get('tokenAlterado');",
+                  "",
+                  "pm.test('Se envió un token con la firma alterada', () => {",
+                  "    pm.expect(alterado, 'Ejecute antes la petición 6').to.be.a('string').and.not.empty;",
+                  "    pm.expect(alterado).to.not.eql(token);",
+                  "    // Encabezado y datos iguales: solo cambia la firma.",
+                  "    pm.expect(alterado.substring(0, alterado.lastIndexOf('.')))",
+                  "        .to.eql(token.substring(0, token.lastIndexOf('.')));",
+                  "});",
+                  "pm.test('Responde 401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('Title \"No autenticado\"', () => pm.expect(cuerpo.title).to.eql('No autenticado'));",
+                  "pm.test('Detail indica token no válido o vencido', () => {",
+                  "    pm.expect(cuerpo.detail).to.match(/^El token de acceso no es válido o está vencido/);",
+                  "});",
+                  "pm.test('Cabecera WWW-Authenticate con error=\"invalid_token\"', () => {",
+                  "    pm.expect(pm.response.headers.get('WWW-Authenticate')).to.include('error=\"invalid_token\"');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlterado}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "perfil"
+              ]
+            },
+            "description": "**Objetivo:** comprobar que el servidor verifica la firma del token.\n\nEl script previo copia el token de la petición 6 y cambia el primer carácter de la firma (la tercera parte del JWT). Se usa el primero y no el último porque en Base64URL algunos bits del último carácter son de relleno y el cambio podría no alterar la firma.\n\n**Resultado esperado:** 401 Unauthorized con title \"No autenticado\", detail \"El token de acceso no es válido o está vencido…\" y la cabecera WWW-Authenticate con error=\"invalid_token\"."
           }
         }
-      ],
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}"
-        },
-        "url": {
-          "raw": "{{baseUrl}}/api/auth/login",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "auth", "login"]
-        }
-      }
-    },
-    {
-      "name": "4. Login fallido (401)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const cuerpo = pm.response.json();",
-              "pm.test('Responde 401', () => pm.response.to.have.status(401));",
-              "pm.test('Error en la autenticación', () => {",
-              "    pm.expect(cuerpo.title).to.eql('Error en la autenticación');",
-              "    pm.expect(cuerpo.detail).to.eql('Correo o contraseña incorrectos');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"contrasena\": \"contrasena-incorrecta\"\n}"
-        },
-        "url": {
-          "raw": "{{baseUrl}}/api/auth/login",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "auth", "login"]
-        },
-        "description": "Con un correo que no existe la respuesta es exactamente la misma, para no revelar qué correos están registrados."
-      }
-    },
-    {
-      "name": "5. Perfil con token (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const cuerpo = pm.response.json();",
-              "pm.test('Responde 200', () => pm.response.to.have.status(200));",
-              "pm.test('Datos del usuario del token', () => {",
-              "    pm.expect(cuerpo.correo).to.eql(pm.collectionVariables.get('correo'));",
-              "    pm.expect(cuerpo.rol).to.eql('CAJERO');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
-        },
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/auth/perfil",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "auth", "perfil"]
-        },
-        "description": "Envía la cabecera Authorization: Bearer {{token}} con el token de la petición 3."
-      }
-    },
-    {
-      "name": "6. Perfil sin token (401)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const cuerpo = pm.response.json();",
-              "pm.test('Responde 401', () => pm.response.to.have.status(401));",
-              "pm.test('No autenticado', () => pm.expect(cuerpo.title).to.eql('No autenticado'));"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/auth/perfil",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "auth", "perfil"]
-        }
-      }
+      ]
     }
   ]
 }
