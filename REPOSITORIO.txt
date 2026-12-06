@@ -16,13 +16,12 @@ Versiones anteriores:
 
 ENDPOINTS
 ---------
-POST /api/auth/registro   Público    201, 400, 409
-POST /api/auth/login      Público    200 "Autenticación satisfactoria" + token
-                                     401 "Error en la autenticación"
-GET  /api/auth/perfil     Token      200, 401 (cabecera Authorization: Bearer <token>)
+Los endpoints de la API, con ejemplos de peticiones y respuestas, están en ENDPOINTS.md
+(raíz del repositorio).
 
 Documentación completa en README.md, sección "Servicio web de autenticación (AA5-EV01)".
 Colección de Postman: docs/postman/Super-Inter-Autenticacion.postman_collection.json
+Entorno de Postman:   docs/postman/Super-Inter-Local.postman_environment.json
 
 
 ANTES DE PROBAR
