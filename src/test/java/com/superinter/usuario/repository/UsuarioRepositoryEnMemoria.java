@@ -1,10 +1,12 @@
 package com.superinter.usuario.repository;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import com.superinter.common.exception.ConflictoException;
+import com.superinter.usuario.domain.Rol;
 import com.superinter.usuario.domain.Usuario;
 
 /**
@@ -35,5 +37,32 @@ public class UsuarioRepositoryEnMemoria implements UsuarioRepository {
     @Override
     public boolean existePorCorreo(String correo) {
         return usuariosPorCorreo.containsKey(correo);
+    }
+
+    @Override
+    public List<Usuario> listarTodos() {
+        return List.copyOf(usuariosPorCorreo.values());
+    }
+
+    @Override
+    public Optional<Usuario> buscarPorId(int idUsuario) {
+        return usuariosPorCorreo.values().stream()
+                .filter(usuario -> usuario.getIdUsuario() == idUsuario)
+                .findFirst();
+    }
+
+    @Override
+    public List<Usuario> buscarYBloquear(int idUsuario, int otroIdUsuario) {
+        return usuariosPorCorreo.values().stream()
+                .filter(usuario -> usuario.getIdUsuario() == idUsuario || usuario.getIdUsuario() == otroIdUsuario)
+                .toList();
+    }
+
+    @Override
+    public boolean actualizarRol(int idUsuario, Rol rol) {
+        return buscarPorId(idUsuario)
+                .map(usuario -> usuariosPorCorreo.put(
+                        usuario.getCorreo(), usuario.toBuilder().rol(rol).build()))
+                .isPresent();
     }
 }

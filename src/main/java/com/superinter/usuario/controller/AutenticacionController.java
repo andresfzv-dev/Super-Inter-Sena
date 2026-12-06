@@ -44,8 +44,8 @@ public class AutenticacionController {
     private final TokenService tokenService;
 
     /**
-     * Registro público. Responde 201 sin cabecera Location porque aún no existe un endpoint
-     * para consultar un usuario por id (la gestión de usuarios es de una evidencia futura).
+     * Registro público. Responde 201 sin cabecera Location porque consultar un usuario por
+     * id es exclusivo del administrador: quien se registra no podría usar esa ruta.
      */
     @Operation(summary = "Registrar un usuario",
             description = "RF-17 y RNF-03. Público. El usuario siempre queda con el rol CAJERO.")
