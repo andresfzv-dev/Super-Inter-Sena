@@ -1,11 +1,13 @@
-Evidencia GA7-220501096-AA5-EV02 - Testing de la API con Postman
+Evidencia GA7-220501096-AA5-EV03 - Diseño y desarrollo de servicios web (proyecto)
 Aprendiz: Andrés Felipe Zambrano Velasquez
+Ficha: 3336098
 
 Repositorio del proyecto:
 https://github.com/andresfzv-dev/Super-Inter-Sena
 
-Versión entregada: v6.0.0
-Contenido: testing de la API de autenticación con Postman
+Versión entregada: v7.0.0
+Contenido: API REST del proyecto (proveedores, usuarios, ventas, compras y reportes)
+protegida con JWT y roles, documentada con OpenAPI
 
 Versiones anteriores:
 - v1.0.0: evidencia GA7-220501096-AA2-EV01
@@ -13,109 +15,35 @@ Versiones anteriores:
 - v3.0.0: evidencia GA7-220501096-AA3-EV01
 - v4.0.0: evidencia GA7-220501096-AA4-EV03
 - v5.0.0: evidencia GA7-220501096-AA5-EV01
+- v6.0.0: evidencia GA7-220501096-AA5-EV02
 
 
-ENDPOINTS
----------
-Los endpoints de la API, con ejemplos de peticiones y respuestas, están en ENDPOINTS.md
-(raíz del repositorio).
-
-Documentación completa en README.md, secciones "Servicio web de autenticación (AA5-EV01)"
-y "Testing de la API con Postman (AA5-EV02)".
-Documento de pruebas: docs/pruebas/aa5-ev02/Documento_Pruebas_AA5_EV02.docx (y .pdf)
-Colección de Postman: docs/postman/Super-Inter-Autenticacion.postman_collection.json
-Entorno de Postman:   docs/postman/Super-Inter-Local.postman_environment.json
+DOCUMENTACIÓN DE LOS SERVICIOS
+------------------------------
+Swagger UI:               http://localhost:8080/swagger-ui.html (backend en ejecución)
+Especificación OpenAPI:   docs/api/openapi.json
+Endpoints con ejemplos:   ENDPOINTS.md
+Colección de Postman:     docs/postman/Super-Inter-API.postman_collection.json
+Colección de autenticación: docs/postman/Super-Inter-Autenticacion.postman_collection.json
+Entorno de Postman:       docs/postman/Super-Inter-Local.postman_environment.json
+Explicación completa:     README.md, sección "API del proyecto (AA5-EV03)"
 
 
 ANTES DE PROBAR
 ---------------
-1. Aplicar las migraciones 003 y 004 de database/migrations (o crear la base con
-   database/schema.sql y database/usuario_aplicacion.sql).
-2. En el archivo .env agregar:
-     JWT_SECRET=<salida de: openssl rand -base64 32>
-     JWT_EXPIRACION=60m
+1. Crear la base con database/schema.sql, database/data.sql y
+   database/usuario_aplicacion.sql, o aplicar las migraciones pendientes de
+   database/migrations (005 y 006 son las de esta evidencia).
+2. Configurar el archivo .env a partir de .env.example.
 3. Iniciar el backend: ./mvnw spring-boot:run
+4. Registrar un usuario con POST /api/auth/registro y promoverlo a administrador:
+   psql -U postgres -d super-inter -v correo=CORREO_REGISTRADO \
+     -f database/promover_administrador.sql
+5. Iniciar sesión con POST /api/auth/login y usar el token en Swagger UI (Authorize).
 
 
-PRUEBAS MANUALES (Git Bash)
----------------------------
-1. Registro correcto. Esperado: 201, rol CAJERO, sin contraseña en la respuesta.
-   curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:8080/api/auth/registro \
-     -H "Content-Type: application/json" \
-     -d '{"nombre":"Usuario Manual","correo":"test-manual@ejemplo.com","contrasena":"Clave-Segura-2026"}'
-
-2. Registro con el mismo correo en mayúsculas. Esperado: 409.
-   curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:8080/api/auth/registro \
-     -H "Content-Type: application/json" \
-     -d '{"nombre":"Otro","correo":"TEST-MANUAL@EJEMPLO.COM","contrasena":"Clave-Segura-2026"}'
-
-3. Registro con datos inválidos. Esperado: 400 con errores en nombre, correo y contrasena.
-   curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:8080/api/auth/registro \
-     -H "Content-Type: application/json" \
-     -d '{"nombre":"","correo":"sin-arroba","contrasena":"1234567"}'
-
-4. Login correcto. Esperado: 200, "Autenticación satisfactoria" y token.
-   curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:8080/api/auth/login \
-     -H "Content-Type: application/json" \
-     -d '{"correo":"test-manual@ejemplo.com","contrasena":"Clave-Segura-2026"}'
-
-   Guardar el token en una variable para las pruebas 8 y 9:
-   TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
-     -H "Content-Type: application/json" \
-     -d '{"correo":"test-manual@ejemplo.com","contrasena":"Clave-Segura-2026"}' \
-     | sed -E 's/.*"token":"([^"]+)".*/\1/')
-   echo "Longitud del token: ${#TOKEN}"
-
-5. Login con contraseña incorrecta. Esperado: 401, "Correo o contraseña incorrectos".
-   curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:8080/api/auth/login \
-     -H "Content-Type: application/json" \
-     -d '{"correo":"test-manual@ejemplo.com","contrasena":"incorrecta123"}'
-
-6. Login con correo inexistente. Esperado: 401 con el mismo cuerpo de la prueba 5.
-   curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:8080/api/auth/login \
-     -H "Content-Type: application/json" \
-     -d '{"correo":"test-no-existe@ejemplo.com","contrasena":"Clave-Segura-2026"}'
-
-7. Perfil sin token. Esperado: 401 "No autenticado" en JSON.
-   curl -s -i http://localhost:8080/api/auth/perfil
-
-8. Perfil con token. Esperado: 200 con idUsuario, nombre, correo y rol.
-   curl -s -w "\nHTTP %{http_code}\n" http://localhost:8080/api/auth/perfil \
-     -H "Authorization: Bearer $TOKEN"
-
-9. Perfil con token alterado. Esperado: 401.
-   FIRMA=${TOKEN##*.}
-   if [ "${FIRMA:0:1}" = "A" ]; then C=B; else C=A; fi
-   ALTERADO="${TOKEN%.*}.${C}${FIRMA:1}"
-   curl -s -w "\nHTTP %{http_code}\n" http://localhost:8080/api/auth/perfil \
-     -H "Authorization: Bearer $ALTERADO"
-
-10. Sin iniciar sesión siguen funcionando:
-    - http://localhost:8080/productos y http://localhost:8080/proveedores (JSP)
-    - el formulario de proveedores (registrar uno con el prefijo TEST-)
-    - el front-end en React: cd frontend && npm run dev
-
-Resultado: las 10 pruebas pasaron.
-
-
-LIMPIEZA (como postgres)
-------------------------
-psql -U postgres -h localhost -p 5434 -d super-inter \
-  -c "BEGIN;" \
-  -c "DELETE FROM usuarios WHERE correo LIKE 'test-%';" \
-  -c "DELETE FROM proveedores WHERE nombre LIKE 'TEST-%';" \
-  -c "COMMIT;"
-
-
-PRUEBAS CON POSTMAN
--------------------
-Collection Runner: 12 peticiones, 71 pruebas, 0 fallos
-Newman:            12 peticiones, 71 pruebas, 0 fallos (dos ejecuciones seguidas)
-  npx newman@6 run docs/postman/Super-Inter-Autenticacion.postman_collection.json \
-    -e docs/postman/Super-Inter-Local.postman_environment.json
-
-
-PRUEBAS AUTOMÁTICAS
--------------------
-Backend:   ./mvnw clean test           -> 154 pruebas, 0 fallos
-Front-end: cd frontend && npm test     -> 67 pruebas, 0 fallos
+RESULTADOS DE LAS PRUEBAS
+-------------------------
+Backend:   ./mvnw clean test          -> 272 pruebas, 0 fallos
+Front-end: cd frontend && npm test    -> 82 pruebas, 0 fallos
+Newman:    colección Super-Inter-API  -> 77 peticiones, 241 verificaciones, 0 fallos
