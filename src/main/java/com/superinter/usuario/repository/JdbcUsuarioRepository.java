@@ -1,6 +1,5 @@
 package com.superinter.usuario.repository;
 
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -10,6 +9,7 @@ import javax.sql.DataSource;
 
 import com.superinter.common.exception.AccesoDatosException;
 import com.superinter.common.exception.ConflictoException;
+import com.superinter.common.jdbc.ConexionJdbc;
 import com.superinter.usuario.domain.Rol;
 import com.superinter.usuario.domain.Usuario;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +17,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Implementación de {@link UsuarioRepository} con JDBC puro.
+ * La conexión se obtiene con {@link ConexionJdbc} para participar en las transacciones.
  */
 @Repository
 @RequiredArgsConstructor
@@ -48,7 +49,7 @@ public class JdbcUsuarioRepository implements UsuarioRepository {
 
     @Override
     public Usuario guardar(Usuario usuario) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_INSERTAR, COLUMNAS_GENERADAS)) {
 
             statement.setString(1, usuario.getNombre());
@@ -78,7 +79,7 @@ public class JdbcUsuarioRepository implements UsuarioRepository {
 
     @Override
     public Optional<Usuario> buscarPorCorreo(String correo) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_BUSCAR_POR_CORREO)) {
 
             statement.setString(1, correo);
@@ -96,7 +97,7 @@ public class JdbcUsuarioRepository implements UsuarioRepository {
 
     @Override
     public boolean existePorCorreo(String correo) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_EXISTE_CORREO)) {
 
             statement.setString(1, correo);

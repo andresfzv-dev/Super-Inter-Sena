@@ -3,6 +3,7 @@ package com.superinter.usuario.dto;
 import java.util.Locale;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -18,17 +19,21 @@ import jakarta.validation.constraints.Size;
  * <p>Las longitudes máximas coinciden con las columnas de la tabla usuarios.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
+@Schema(description = "Datos del registro público")
 public record RegistroRequest(
 
+        @Schema(description = "Nombre completo", example = "Ana Pérez")
         @NotBlank(message = "El nombre es obligatorio")
         @Size(max = 100, message = "El nombre no puede superar 100 caracteres")
         String nombre,
 
+        @Schema(description = "Correo; se guarda en minúsculas", example = "ana.perez@ejemplo.com")
         @NotBlank(message = "El correo es obligatorio")
         @Size(max = 150, message = "El correo no puede superar 150 caracteres")
         @Email(regexp = ".+@.+\\..+", message = "El correo no tiene un formato válido")
         String correo,
 
+        @Schema(description = "Contraseña de 8 caracteres a 72 bytes", example = "Clave-Segura-2026")
         @NotBlank(message = "La contraseña es obligatoria")
         @Size(min = 8, message = "La contraseña debe tener al menos 8 caracteres")
         @MaximoBytesUtf8(value = 72,

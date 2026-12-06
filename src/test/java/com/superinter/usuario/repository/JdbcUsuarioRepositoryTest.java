@@ -3,13 +3,12 @@ package com.superinter.usuario.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
 import javax.sql.DataSource;
 
 import com.superinter.common.exception.ConflictoException;
+import com.superinter.soporte.DatosDePrueba;
 import com.superinter.usuario.domain.Rol;
 import com.superinter.usuario.domain.Usuario;
 import org.junit.jupiter.api.AfterEach;
@@ -22,14 +21,13 @@ import org.springframework.boot.test.context.SpringBootTest;
  * Prueba de integración del repositorio de usuarios contra la base de datos real.
  *
  * <p>Los usuarios de prueba usan correos con el prefijo test- y se eliminan antes y después
- * de cada prueba con la función eliminar_usuarios_de_prueba() (migración 004), porque la
+ * de cada prueba con la función eliminar_datos_de_prueba() (migración 006), porque la
  * aplicación no tiene permiso DELETE sobre la tabla usuarios.
  */
 @SpringBootTest
 class JdbcUsuarioRepositoryTest {
 
     private static final String CORREO = "test-ana.perez@ejemplo.com";
-    private static final String SQL_LIMPIAR_DATOS_DE_PRUEBA = "SELECT eliminar_usuarios_de_prueba()";
 
     // El repositorio guarda lo que recibe; el valor solo necesita parecer un hash BCrypt.
     private static final String HASH_DE_PRUEBA = "$2a$10$abcdefghijklmnopqrstuuJ0b1c2d3e4f5g6h7i8j9k0l1m2n3o4p";
@@ -101,9 +99,6 @@ class JdbcUsuarioRepositoryTest {
     }
 
     private void eliminarDatosDePrueba() throws SQLException {
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(SQL_LIMPIAR_DATOS_DE_PRUEBA)) {
-            statement.execute();
-        }
+        DatosDePrueba.eliminar(dataSource);
     }
 }

@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
@@ -16,6 +14,7 @@ import com.superinter.categoria.domain.Categoria;
 import com.superinter.categoria.repository.CategoriaRepository;
 import com.superinter.common.exception.ConflictoException;
 import com.superinter.producto.domain.Producto;
+import com.superinter.soporte.DatosDePrueba;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,7 +29,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 class JdbcProductoRepositoryTest {
 
     private static final String PREFIJO_CODIGO = "TEST-";
-    private static final String SQL_LIMPIAR_DATOS_DE_PRUEBA = "DELETE FROM productos WHERE codigo LIKE 'TEST-%'";
     private static final int ID_INEXISTENTE = 999_999;
 
     private final ProductoRepository productoRepository;
@@ -150,10 +148,7 @@ class JdbcProductoRepositoryTest {
     }
 
     private void eliminarDatosDePrueba() throws SQLException {
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(SQL_LIMPIAR_DATOS_DE_PRUEBA)) {
-            statement.executeUpdate();
-        }
+        DatosDePrueba.eliminar(dataSource);
     }
 
     @Test

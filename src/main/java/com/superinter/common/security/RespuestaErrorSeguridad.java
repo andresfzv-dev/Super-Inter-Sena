@@ -2,6 +2,7 @@ package com.superinter.common.security;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.access.AccessDeniedException;
@@ -22,6 +23,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * para que {@code GlobalExceptionHandler} los convierta en ProblemDetail con el mismo
  * formato JSON que el resto de la API.
  */
+@Slf4j
 @Component
 public class RespuestaErrorSeguridad implements AuthenticationEntryPoint, AccessDeniedHandler {
 
@@ -49,6 +51,10 @@ public class RespuestaErrorSeguridad implements AuthenticationEntryPoint, Access
     @Override
     public void handle(HttpServletRequest peticion, HttpServletResponse respuesta,
                        AccessDeniedException excepcion) {
+        // RNF-04: un 403 puede ser un intento de usar funciones de otro rol. El nombre del
+        // usuario autenticado es el id que viaja en el token; el token no se registra.
+        log.warn("Acceso denegado: idUsuario={}, operación={} {}",
+                peticion.getRemoteUser(), peticion.getMethod(), peticion.getRequestURI());
         resolutorExcepciones.resolveException(peticion, respuesta, null, excepcion);
     }
 }

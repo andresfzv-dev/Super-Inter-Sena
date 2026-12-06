@@ -1,6 +1,5 @@
 package com.superinter.proveedor.repository;
 
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -13,12 +12,14 @@ import javax.sql.DataSource;
 
 import com.superinter.common.exception.AccesoDatosException;
 import com.superinter.common.exception.ConflictoException;
+import com.superinter.common.jdbc.ConexionJdbc;
 import com.superinter.proveedor.domain.Proveedor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 /**
  * Implementación de {@link ProveedorRepository} con JDBC puro.
+ * La conexión se obtiene con {@link ConexionJdbc} para participar en las transacciones.
  */
 @Repository
 @RequiredArgsConstructor
@@ -66,7 +67,7 @@ public class JdbcProveedorRepository implements ProveedorRepository {
 
     @Override
     public Proveedor guardar(Proveedor proveedor) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_INSERTAR, COLUMNAS_GENERADAS)) {
 
             asignarParametrosDeEscritura(statement, proveedor);
@@ -89,7 +90,7 @@ public class JdbcProveedorRepository implements ProveedorRepository {
         boolean sinFiltro = nombre == null || nombre.isBlank();
         String sql = sinFiltro ? SQL_LISTAR_TODOS : SQL_BUSCAR_POR_NOMBRE;
 
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
             if (!sinFiltro) {
@@ -113,7 +114,7 @@ public class JdbcProveedorRepository implements ProveedorRepository {
 
     @Override
     public Optional<Proveedor> buscarPorId(int idProveedor) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_BUSCAR_POR_ID)) {
 
             statement.setInt(1, idProveedor);
@@ -131,7 +132,7 @@ public class JdbcProveedorRepository implements ProveedorRepository {
 
     @Override
     public boolean actualizar(Proveedor proveedor) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_ACTUALIZAR)) {
 
             int posicionId = asignarParametrosDeEscritura(statement, proveedor);
@@ -145,7 +146,7 @@ public class JdbcProveedorRepository implements ProveedorRepository {
 
     @Override
     public boolean eliminarPorId(int idProveedor) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_ELIMINAR)) {
 
             statement.setInt(1, idProveedor);
@@ -199,7 +200,7 @@ public class JdbcProveedorRepository implements ProveedorRepository {
     }
 
     private boolean consultarExistencia(String sql, Object... parametros) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
             for (int indice = 0; indice < parametros.length; indice++) {

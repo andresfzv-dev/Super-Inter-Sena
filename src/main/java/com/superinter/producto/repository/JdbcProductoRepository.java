@@ -1,6 +1,5 @@
 package com.superinter.producto.repository;
 
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -15,12 +14,14 @@ import javax.sql.DataSource;
 import com.superinter.categoria.domain.Categoria;
 import com.superinter.common.exception.AccesoDatosException;
 import com.superinter.common.exception.ConflictoException;
+import com.superinter.common.jdbc.ConexionJdbc;
 import com.superinter.producto.domain.Producto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 /**
  * Implementación de {@link ProductoRepository} con JDBC puro.
+ * La conexión se obtiene con {@link ConexionJdbc} para participar en las transacciones.
  */
 @Repository
 @RequiredArgsConstructor
@@ -66,7 +67,7 @@ public class JdbcProductoRepository implements ProductoRepository {
 
     @Override
     public Producto guardar(Producto producto) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_INSERTAR, COLUMNAS_GENERADAS)) {
 
             asignarParametrosDeEscritura(statement, producto);
@@ -107,7 +108,7 @@ public class JdbcProductoRepository implements ProductoRepository {
                 + (condiciones.isEmpty() ? "" : "WHERE " + String.join(" AND ", condiciones))
                 + SQL_ORDEN;
 
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
             asignarParametros(statement, parametros.toArray());
@@ -127,7 +128,7 @@ public class JdbcProductoRepository implements ProductoRepository {
 
     @Override
     public Optional<Producto> buscarPorId(int idProducto) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_BUSCAR_POR_ID)) {
 
             statement.setInt(1, idProducto);
@@ -145,7 +146,7 @@ public class JdbcProductoRepository implements ProductoRepository {
 
     @Override
     public boolean actualizar(Producto producto) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_ACTUALIZAR)) {
 
             int posicionId = asignarParametrosDeEscritura(statement, producto);
@@ -159,7 +160,7 @@ public class JdbcProductoRepository implements ProductoRepository {
 
     @Override
     public boolean eliminarPorId(int idProducto) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_ELIMINAR)) {
 
             statement.setInt(1, idProducto);
@@ -216,7 +217,7 @@ public class JdbcProductoRepository implements ProductoRepository {
     }
 
     private boolean consultarExistencia(String sql, Object... parametros) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
             asignarParametros(statement, parametros);

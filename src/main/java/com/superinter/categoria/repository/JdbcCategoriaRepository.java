@@ -1,6 +1,5 @@
 package com.superinter.categoria.repository;
 
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -12,11 +11,13 @@ import javax.sql.DataSource;
 
 import com.superinter.categoria.domain.Categoria;
 import com.superinter.common.exception.AccesoDatosException;
+import com.superinter.common.jdbc.ConexionJdbc;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 /**
  * Implementación de {@link CategoriaRepository} con JDBC puro.
+ * La conexión se obtiene con {@link ConexionJdbc} para participar en las transacciones.
  */
 @Repository
 @RequiredArgsConstructor
@@ -32,7 +33,7 @@ public class JdbcCategoriaRepository implements CategoriaRepository {
 
     @Override
     public List<Categoria> listarTodas() {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_LISTAR_TODAS);
              ResultSet resultSet = statement.executeQuery()) {
 
@@ -49,7 +50,7 @@ public class JdbcCategoriaRepository implements CategoriaRepository {
 
     @Override
     public Optional<Categoria> buscarPorId(int idCategoria) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_BUSCAR_POR_ID)) {
 
             statement.setInt(1, idCategoria);

@@ -3,13 +3,16 @@ package com.superinter.common.exception;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
@@ -18,6 +21,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -30,6 +34,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String MENSAJE_VALIDACION = "Uno o más campos tienen valores inválidos";
     private static final String MENSAJE_ERROR_INTERNO = "Ocurrió un error interno. Intente nuevamente más tarde";
     private static final String MENSAJE_CAMPO_INVALIDO = "Valor inválido";
+    private static final String MENSAJE_CUERPO_ILEGIBLE =
+            "El cuerpo de la petición falta, no es un JSON válido o tiene un valor de un tipo incorrecto";
     private static final String MENSAJE_TOKEN_REQUERIDO =
             "Se requiere un token de acceso. Inicie sesión y envíelo en la cabecera Authorization: Bearer <token>";
     private static final String MENSAJE_TOKEN_INVALIDO =
@@ -64,8 +70,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * Usuario autenticado cuyo rol no tiene permiso sobre el recurso. Hoy ningún endpoint
-     * restringe por rol; queda listo para cuando se protejan los demás módulos.
+     * Usuario autenticado cuyo rol no tiene permiso sobre el recurso. Llega aquí
+     * desde {@code RespuestaErrorSeguridad}, que además lo registra en el log.
      */
     @ExceptionHandler(AccessDeniedException.class)
     public ProblemDetail manejarAccesoDenegado(AccessDeniedException excepcion) {
@@ -95,6 +101,47 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problema.setTitle("Datos inválidos");
         problema.setDetail(MENSAJE_VALIDACION);
         problema.setProperty("errores", obtenerErroresPorCampo(excepcion));
+        return handleExceptionInternal(excepcion, problema, headers, status, request);
+    }
+
+    /** Cuerpo ausente, JSON mal formado o un valor de otro tipo (por ejemplo, texto en un número). */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException excepcion,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+
+        // No se copia el mensaje de la excepción: describe clases internas de la aplicación.
+        ProblemDetail problema = crearProblema(HttpStatus.BAD_REQUEST, "Datos inválidos", MENSAJE_CUERPO_ILEGIBLE);
+        return handleExceptionInternal(excepcion, problema, headers, status, request);
+    }
+
+    /** Parámetro que no se puede convertir, por ejemplo una fecha que no es aaaa-mm-dd. */
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(
+            TypeMismatchException excepcion,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+
+        String detalle = "El parámetro " + excepcion.getPropertyName() + " tiene un formato inválido";
+        ProblemDetail problema = crearProblema(HttpStatus.BAD_REQUEST, "Datos inválidos", detalle);
+        return handleExceptionInternal(excepcion, problema, headers, status, request);
+    }
+
+    /** Parámetro con el tipo correcto que no cumple una restricción, por ejemplo un umbral negativo. */
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException excepcion,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+
+        String detalle = excepcion.getAllErrors().stream()
+                .map(error -> Objects.requireNonNullElse(error.getDefaultMessage(), MENSAJE_CAMPO_INVALIDO))
+                .collect(Collectors.joining(". "));
+        ProblemDetail problema = crearProblema(HttpStatus.BAD_REQUEST, "Datos inválidos", detalle);
         return handleExceptionInternal(excepcion, problema, headers, status, request);
     }
 
