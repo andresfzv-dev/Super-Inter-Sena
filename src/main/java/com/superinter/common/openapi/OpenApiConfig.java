@@ -99,7 +99,6 @@ public class OpenApiConfig {
                 .addProperty("instance", new StringSchema().description("Ruta de la petición")
                         .example("/api/productos"))
                 .addProperty("errores", new ObjectSchema()
-                        .description("Mensaje por campo. Solo aparece cuando el cuerpo no pasa las validaciones")
-                        .additionalProperties(new StringSchema()));
+                        .description("Mensaje por campo. Solo aparece cuando el cuerpo no pasa las validaciones"));
     }
 }

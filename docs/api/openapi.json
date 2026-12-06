@@ -1,0 +1,2818 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Super Inter – API",
+    "description": "API REST del sistema de gestión del supermercado Super Inter (SENA ADSO, evidencia GA7-220501096-AA5-EV03).\n\n**RNF-01, autenticación:** todos los servicios exigen un token, excepto el registro y el inicio de sesión.\n\n**RNF-02, permisos por rol:** cada operación indica los roles autorizados. Un rol sin permiso recibe 403.\n\n**Cómo obtener el token**\n\n1. Registre un usuario con `POST /api/auth/registro` (queda con el rol CAJERO).\n2. Inicie sesión con `POST /api/auth/login` y copie el campo `token`.\n3. Use el botón **Authorize** y pegue solo el token, sin la palabra Bearer.\n\nEl token guarda el rol que tenía el usuario al iniciar sesión. Si el administrador cambia el rol, el usuario debe iniciar sesión de nuevo.\n",
+    "contact": {
+      "name": "Andrés Felipe Zambrano Velasquez",
+      "url": "https://github.com/andresfzv-dev/Super-Inter-Sena"
+    },
+    "version": "7.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Generated server url"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Categorías",
+      "description": "Categorías de los productos (solo lectura)"
+    },
+    {
+      "name": "Autenticación",
+      "description": "Registro, inicio de sesión y perfil"
+    },
+    {
+      "name": "Ventas",
+      "description": "Registro, consulta y anulación de ventas"
+    },
+    {
+      "name": "Compras",
+      "description": "Entrada de mercancía de los proveedores"
+    },
+    {
+      "name": "Usuarios",
+      "description": "Consulta de usuarios y cambio de rol (solo administrador)"
+    },
+    {
+      "name": "Proveedores",
+      "description": "Información de los proveedores"
+    },
+    {
+      "name": "Reportes",
+      "description": "Ventas del día, stock bajo y próximos vencimientos"
+    },
+    {
+      "name": "Productos",
+      "description": "Inventario de productos"
+    }
+  ],
+  "paths": {
+    "/api/proveedores/{idProveedor}": {
+      "get": {
+        "tags": [
+          "Proveedores"
+        ],
+        "summary": "Consultar un proveedor",
+        "description": "RF-15. Roles: ADMINISTRADOR, GERENTE, COMPRAS.",
+        "operationId": "obtenerPorId",
+        "parameters": [
+          {
+            "name": "idProveedor",
+            "in": "path",
+            "description": "Id del proveedor",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Proveedor encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProveedorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Un parámetro tiene un valor o un formato inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El proveedor no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Proveedores"
+        ],
+        "summary": "Actualizar un proveedor",
+        "description": "RF-15. Reemplaza todos los datos. Roles: ADMINISTRADOR, COMPRAS.",
+        "operationId": "actualizar",
+        "parameters": [
+          {
+            "name": "idProveedor",
+            "in": "path",
+            "description": "Id del proveedor",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProveedorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Proveedor actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProveedorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos; \"errores\" indica el motivo por campo",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El proveedor no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Otro proveedor ya tiene ese nombre",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Proveedores"
+        ],
+        "summary": "Eliminar un proveedor",
+        "description": "RF-15. Roles: ADMINISTRADOR, COMPRAS.",
+        "operationId": "eliminar",
+        "parameters": [
+          {
+            "name": "idProveedor",
+            "in": "path",
+            "description": "Id del proveedor",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Proveedor eliminado"
+          },
+          "400": {
+            "description": "Un parámetro tiene un valor o un formato inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El proveedor no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El proveedor tiene compras registradas",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/productos/{idProducto}": {
+      "get": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "Consultar un producto",
+        "description": "RF-04. Roles: todos.",
+        "operationId": "obtenerPorId_1",
+        "parameters": [
+          {
+            "name": "idProducto",
+            "in": "path",
+            "description": "Id del producto",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Producto encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Un parámetro tiene un valor o un formato inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El producto no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "Actualizar un producto",
+        "description": "RF-01. Reemplaza todos los datos, incluido el stock. Roles: ADMINISTRADOR, AUXILIAR_INVENTARIOS.",
+        "operationId": "actualizar_1",
+        "parameters": [
+          {
+            "name": "idProducto",
+            "in": "path",
+            "description": "Id del producto",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Producto actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos; \"errores\" indica el motivo por campo",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El producto o la categoría no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Otro producto ya tiene ese código",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "Eliminar un producto",
+        "description": "RF-01. Roles: ADMINISTRADOR, AUXILIAR_INVENTARIOS.",
+        "operationId": "eliminar_1",
+        "parameters": [
+          {
+            "name": "idProducto",
+            "in": "path",
+            "description": "Id del producto",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Producto eliminado"
+          },
+          "400": {
+            "description": "Un parámetro tiene un valor o un formato inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El producto no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El producto tiene ventas o compras registradas",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ventas": {
+      "get": {
+        "tags": [
+          "Ventas"
+        ],
+        "summary": "Listar las ventas",
+        "description": "RF-25. Los filtros son opcionales y se combinan. Roles: ADMINISTRADOR, GERENTE, CAJERO.",
+        "operationId": "buscar",
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "description": "Fecha inicial, incluida (aaaa-mm-dd)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-01"
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "description": "Fecha final, incluida (aaaa-mm-dd)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-31"
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "description": "Estado de la venta",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REGISTRADA",
+                "ANULADA"
+              ]
+            },
+            "example": "REGISTRADA"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ventas con su detalle, de la más reciente a la más antigua",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VentaResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Un parámetro tiene un valor o un formato inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Ventas"
+        ],
+        "summary": "Registrar una venta",
+        "description": "RF-07, RF-09 y RF-11. Usa el precio actual de cada producto y descuenta el stock en una sola transacción. El usuario se toma del token. Roles: ADMINISTRADOR, CAJERO.",
+        "operationId": "registrar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VentaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Venta registrada; la cabecera Location trae su ruta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VentaResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos; \"errores\" indica el motivo por campo",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Un producto no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stock insuficiente; no se guarda ninguna línea",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ventas/{idVenta}/anulacion": {
+      "post": {
+        "tags": [
+          "Ventas"
+        ],
+        "summary": "Anular una venta",
+        "description": "RF-10. Guarda el motivo, la fecha y el usuario, y devuelve el stock en una sola transacción. Roles: ADMINISTRADOR.",
+        "operationId": "anular",
+        "parameters": [
+          {
+            "name": "idVenta",
+            "in": "path",
+            "description": "Id de la venta",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnulacionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Venta anulada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VentaResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos; \"errores\" indica el motivo por campo",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La venta no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La venta ya está anulada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/proveedores": {
+      "get": {
+        "tags": [
+          "Proveedores"
+        ],
+        "summary": "Listar o buscar proveedores",
+        "description": "RF-15 y RF-25. Roles: ADMINISTRADOR, GERENTE, COMPRAS.",
+        "operationId": "buscar_1",
+        "parameters": [
+          {
+            "name": "nombre",
+            "in": "query",
+            "description": "Texto contenido en el nombre; sin él se listan todos",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "andina"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Proveedores ordenados por nombre",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProveedorResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Proveedores"
+        ],
+        "summary": "Registrar un proveedor",
+        "description": "RF-15. El nombre no se repite, sin distinguir mayúsculas. Roles: ADMINISTRADOR, COMPRAS.",
+        "operationId": "registrar_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProveedorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Proveedor registrado; la cabecera Location trae su ruta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProveedorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos; \"errores\" indica el motivo por campo",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya existe un proveedor con ese nombre",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/productos": {
+      "get": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "Listar los productos",
+        "description": "RF-04. Roles: todos.",
+        "operationId": "listarTodos",
+        "responses": {
+          "200": {
+            "description": "Productos ordenados por nombre",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductoResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "Registrar un producto",
+        "description": "RF-01 y regla de negocio 1 (código único). Roles: ADMINISTRADOR, AUXILIAR_INVENTARIOS.",
+        "operationId": "registrar_2",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Producto registrado; la cabecera Location trae su ruta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos; \"errores\" indica el motivo por campo",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La categoría no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya existe un producto con ese código",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/compras": {
+      "get": {
+        "tags": [
+          "Compras"
+        ],
+        "summary": "Listar las compras",
+        "description": "RF-25. Los filtros son opcionales y se combinan. Roles: ADMINISTRADOR, GERENTE, AUXILIAR_INVENTARIOS, COMPRAS.",
+        "operationId": "buscar_2",
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "description": "Fecha inicial, incluida (aaaa-mm-dd)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-01"
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "description": "Fecha final, incluida (aaaa-mm-dd)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-31"
+          },
+          {
+            "name": "idProveedor",
+            "in": "query",
+            "description": "Id del proveedor",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Compras con su detalle, de la más reciente a la más antigua",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CompraResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Un parámetro tiene un valor o un formato inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Compras"
+        ],
+        "summary": "Registrar una entrada de mercancía",
+        "description": "RF-14 y RF-02. Guarda la compra y suma el stock en una sola transacción. Roles: ADMINISTRADOR, AUXILIAR_INVENTARIOS, COMPRAS.",
+        "operationId": "registrar_3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompraRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Compra registrada; la cabecera Location trae su ruta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompraResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos; \"errores\" indica el motivo por campo",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El proveedor o un producto no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La cantidad supera el stock máximo, o el proveedor o un producto se eliminó durante el registro",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/registro": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Registrar un usuario",
+        "description": "RF-17 y RNF-03. Público. El usuario siempre queda con el rol CAJERO.",
+        "operationId": "registrar_4",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistroRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Usuario registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistroResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos; \"errores\" indica el motivo por campo",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El correo ya está registrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Iniciar sesión",
+        "description": "RNF-01. Público. Devuelve el token que exigen los demás servicios.",
+        "operationId": "iniciarSesion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Autenticación satisfactoria",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos; \"errores\" indica el motivo por campo",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Correo o contraseña incorrectos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/usuarios/{idUsuario}/rol": {
+      "patch": {
+        "tags": [
+          "Usuarios"
+        ],
+        "summary": "Cambiar el rol de un usuario",
+        "description": "RF-17 y RNF-02. El usuario debe iniciar sesión de nuevo para usar el rol nuevo. Roles: ADMINISTRADOR.",
+        "operationId": "cambiarRol",
+        "parameters": [
+          {
+            "name": "idUsuario",
+            "in": "path",
+            "description": "Id del usuario",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambioRolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Usuario con el rol nuevo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos; \"errores\" indica el motivo por campo",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El usuario no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El administrador intenta quitarse su propio rol",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ventas/{idVenta}": {
+      "get": {
+        "tags": [
+          "Ventas"
+        ],
+        "summary": "Consultar una venta",
+        "description": "RF-07 y RF-11. Incluye el detalle y el total. Roles: ADMINISTRADOR, GERENTE, CAJERO.",
+        "operationId": "obtenerPorId_2",
+        "parameters": [
+          {
+            "name": "idVenta",
+            "in": "path",
+            "description": "Id de la venta",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Venta encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VentaResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Un parámetro tiene un valor o un formato inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La venta no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/usuarios": {
+      "get": {
+        "tags": [
+          "Usuarios"
+        ],
+        "summary": "Listar los usuarios",
+        "description": "RF-17. Roles: ADMINISTRADOR.",
+        "operationId": "listarTodos_1",
+        "responses": {
+          "200": {
+            "description": "Usuarios ordenados por nombre, sin la contraseña",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UsuarioResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/usuarios/{idUsuario}": {
+      "get": {
+        "tags": [
+          "Usuarios"
+        ],
+        "summary": "Consultar un usuario",
+        "description": "RF-17. Roles: ADMINISTRADOR.",
+        "operationId": "obtenerPorId_3",
+        "parameters": [
+          {
+            "name": "idUsuario",
+            "in": "path",
+            "description": "Id del usuario",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuario encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Un parámetro tiene un valor o un formato inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El usuario no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reportes/ventas-diarias": {
+      "get": {
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Ventas del día",
+        "description": "RF-12 y RF-18. Las anuladas se cuentan en el día de la venta y no suman al total. Roles: ADMINISTRADOR, GERENTE.",
+        "operationId": "ventasDiarias",
+        "parameters": [
+          {
+            "name": "fecha",
+            "in": "query",
+            "description": "Día del reporte (aaaa-mm-dd); hoy por defecto",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-06"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resumen del día",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VentasDiariasResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Un parámetro tiene un valor o un formato inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reportes/stock-bajo": {
+      "get": {
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Productos con stock bajo",
+        "description": "RF-03 y RF-22. Incluye los agotados. El umbral 5 es provisional mientras no exista la configuración de stock mínimo de RF-19. Roles: ADMINISTRADOR, GERENTE, AUXILIAR_INVENTARIOS.",
+        "operationId": "stockBajo",
+        "parameters": [
+          {
+            "name": "umbral",
+            "in": "query",
+            "description": "Stock máximo para considerarlo bajo, incluido",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 5,
+              "minimum": 0
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Productos, del menor al mayor stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductoReporteResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Un parámetro tiene un valor o un formato inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reportes/proximos-a-vencer": {
+      "get": {
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Productos próximos a vencer",
+        "description": "RF-21. Desde hoy hasta dentro de los días indicados; no incluye los ya vencidos. Roles: ADMINISTRADOR, GERENTE, AUXILIAR_INVENTARIOS.",
+        "operationId": "proximosAVencer",
+        "parameters": [
+          {
+            "name": "dias",
+            "in": "query",
+            "description": "Días desde hoy, entre 0 y 3650",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30,
+              "maximum": 3650,
+              "minimum": 0
+            },
+            "example": 30
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Productos, del vencimiento más cercano al más lejano",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductoReporteResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Un parámetro tiene un valor o un formato inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/productos/{idProducto}/historial": {
+      "get": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "Consultar el historial de un producto",
+        "description": "RF-05 y RF-26. Compras, ventas y anulaciones, de la más antigua a la más reciente. No incluye el stock inicial ni las ediciones manuales del stock. Roles: ADMINISTRADOR, GERENTE, AUXILIAR_INVENTARIOS.",
+        "operationId": "consultar",
+        "parameters": [
+          {
+            "name": "idProducto",
+            "in": "path",
+            "description": "Id del producto",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Movimientos; lista vacía si no tiene",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MovimientoProductoResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Un parámetro tiene un valor o un formato inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El producto no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/compras/{idCompra}": {
+      "get": {
+        "tags": [
+          "Compras"
+        ],
+        "summary": "Consultar una compra",
+        "description": "RF-14. Incluye el detalle y el total. Roles: ADMINISTRADOR, GERENTE, AUXILIAR_INVENTARIOS, COMPRAS.",
+        "operationId": "obtenerPorId_4",
+        "parameters": [
+          {
+            "name": "idCompra",
+            "in": "path",
+            "description": "Id de la compra",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Compra encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompraResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Un parámetro tiene un valor o un formato inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta operación",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La compra no existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/categorias": {
+      "get": {
+        "tags": [
+          "Categorías"
+        ],
+        "summary": "Listar las categorías",
+        "description": "RF-01 y RF-25: clasificación de los productos. Roles: todos.",
+        "operationId": "listarTodas",
+        "responses": {
+          "200": {
+            "description": "Categorías ordenadas por nombre",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoriaResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/perfil": {
+      "get": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Consultar el perfil",
+        "description": "RNF-01. Devuelve los datos del usuario dueño del token. Roles: todos.",
+        "operationId": "perfil",
+        "responses": {
+          "200": {
+            "description": "Datos del usuario",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token, no es válido o está vencido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "description": "Error en formato ProblemDetail (RFC 9457)",
+        "properties": {
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Código HTTP",
+            "example": 409
+          },
+          "title": {
+            "type": "string",
+            "description": "Tipo de error",
+            "example": "Conflicto con el estado actual"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Explicación del error",
+            "example": "Ya existe un producto con el código 7701234567890"
+          },
+          "instance": {
+            "type": "string",
+            "description": "Ruta de la petición",
+            "example": "/api/productos"
+          },
+          "errores": {
+            "type": "object",
+            "description": "Mensaje por campo. Solo aparece cuando el cuerpo no pasa las validaciones"
+          }
+        }
+      },
+      "ProveedorRequest": {
+        "type": "object",
+        "description": "Datos para registrar o actualizar un proveedor",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "description": "Nombre o razón social; no se repite",
+            "example": "Distribuidora Andina",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "contacto": {
+            "type": "string",
+            "description": "Persona de contacto; opcional",
+            "example": "María Peña",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "telefono": {
+            "type": "string",
+            "description": "Teléfono; opcional",
+            "example": "+57 604 555 0101",
+            "maxLength": 20,
+            "minLength": 0,
+            "pattern": "^[0-9+()\\-\\s]{7,20}$"
+          },
+          "correo": {
+            "type": "string",
+            "format": "email",
+            "description": "Correo; opcional",
+            "example": "pedidos@andina.com",
+            "maxLength": 254,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "nombre"
+        ]
+      },
+      "ProveedorResponse": {
+        "type": "object",
+        "description": "Proveedor",
+        "properties": {
+          "idProveedor": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id del proveedor",
+            "example": 1
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre o razón social; no se repite",
+            "example": "Distribuidora Andina"
+          },
+          "contacto": {
+            "type": "string",
+            "description": "Persona de contacto; opcional",
+            "example": "María Peña"
+          },
+          "telefono": {
+            "type": "string",
+            "description": "Teléfono; opcional",
+            "example": "+57 604 555 0101"
+          },
+          "correo": {
+            "type": "string",
+            "description": "Correo; opcional",
+            "example": "pedidos@andina.com"
+          }
+        }
+      },
+      "ProductoRequest": {
+        "type": "object",
+        "description": "Datos para registrar o actualizar un producto",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "description": "Código o SKU único del producto",
+            "example": "7701234567890",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre del producto",
+            "example": "Arroz Diana 1kg",
+            "maxLength": 150,
+            "minLength": 0
+          },
+          "precio": {
+            "type": "number",
+            "description": "Precio de venta en pesos",
+            "example": 4500.0,
+            "exclusiveMinimum": 0
+          },
+          "stock": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Unidades disponibles",
+            "example": 20,
+            "minimum": 0
+          },
+          "fechaVencimiento": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha de vencimiento (aaaa-mm-dd); opcional",
+            "example": "2027-03-15"
+          },
+          "idCategoria": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id de la categoría",
+            "example": 1,
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "codigo",
+          "idCategoria",
+          "nombre",
+          "precio",
+          "stock"
+        ]
+      },
+      "CategoriaResponse": {
+        "type": "object",
+        "description": "Categoría de productos",
+        "properties": {
+          "idCategoria": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id de la categoría",
+            "example": 1
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre de la categoría",
+            "example": "Granos"
+          }
+        }
+      },
+      "ProductoResponse": {
+        "type": "object",
+        "description": "Producto del inventario",
+        "properties": {
+          "idProducto": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id del producto",
+            "example": 1
+          },
+          "codigo": {
+            "type": "string",
+            "description": "Código o SKU único del producto",
+            "example": "7701234567890"
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre del producto",
+            "example": "Arroz Diana 1kg"
+          },
+          "precio": {
+            "type": "number",
+            "description": "Precio de venta en pesos",
+            "example": 4500.0
+          },
+          "stock": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Unidades disponibles",
+            "example": 20
+          },
+          "fechaVencimiento": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha de vencimiento (aaaa-mm-dd); opcional",
+            "example": "2027-03-15"
+          },
+          "categoria": {
+            "$ref": "#/components/schemas/CategoriaResponse",
+            "description": "Categoría del producto"
+          }
+        }
+      },
+      "LineaVentaRequest": {
+        "type": "object",
+        "description": "Producto vendido",
+        "properties": {
+          "idProducto": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id del producto",
+            "example": 1,
+            "exclusiveMinimum": 0
+          },
+          "cantidad": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Unidades vendidas",
+            "example": 2,
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "cantidad",
+          "idProducto"
+        ]
+      },
+      "VentaRequest": {
+        "type": "object",
+        "description": "Venta por registrar",
+        "properties": {
+          "lineas": {
+            "type": "array",
+            "description": "Productos vendidos, sin repetir",
+            "items": {
+              "$ref": "#/components/schemas/LineaVentaRequest"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "lineas"
+        ]
+      },
+      "DetalleVentaResponse": {
+        "type": "object",
+        "description": "Línea de una venta",
+        "properties": {
+          "idProducto": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id del producto",
+            "example": 1
+          },
+          "codigo": {
+            "type": "string",
+            "description": "Código del producto",
+            "example": "7701234567890"
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre del producto",
+            "example": "Arroz Diana 1kg"
+          },
+          "cantidad": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Unidades vendidas",
+            "example": 2
+          },
+          "precio": {
+            "type": "number",
+            "description": "Precio unitario al momento de la venta",
+            "example": 4500.0
+          },
+          "subtotal": {
+            "type": "number",
+            "description": "Cantidad por precio",
+            "example": 9000.0
+          }
+        }
+      },
+      "VentaResponse": {
+        "type": "object",
+        "description": "Venta con su detalle",
+        "properties": {
+          "idVenta": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id de la venta",
+            "example": 1
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha de la venta",
+            "example": "2026-12-06"
+          },
+          "estado": {
+            "type": "string",
+            "description": "Estado de la venta",
+            "enum": [
+              "REGISTRADA",
+              "ANULADA"
+            ],
+            "example": "REGISTRADA"
+          },
+          "idUsuario": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id del usuario que registró la venta",
+            "example": 1
+          },
+          "nombreUsuario": {
+            "type": "string",
+            "description": "Nombre del usuario que registró la venta",
+            "example": "Ana Pérez"
+          },
+          "detalles": {
+            "type": "array",
+            "description": "Productos vendidos",
+            "items": {
+              "$ref": "#/components/schemas/DetalleVentaResponse"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Suma de los subtotales",
+            "example": 9000.0
+          },
+          "fechaAnulacion": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Momento de la anulación en UTC; nulo si no está anulada",
+            "example": "2026-12-06T20:15:30Z"
+          },
+          "motivoAnulacion": {
+            "type": "string",
+            "description": "Motivo de la anulación; nulo si no está anulada",
+            "example": "Error en la cantidad digitada"
+          },
+          "idUsuarioAnulacion": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id del usuario que anuló la venta; nulo si no está anulada",
+            "example": 2
+          }
+        }
+      },
+      "AnulacionRequest": {
+        "type": "object",
+        "description": "Anulación de una venta",
+        "properties": {
+          "motivo": {
+            "type": "string",
+            "description": "Motivo de la anulación",
+            "example": "Error en la cantidad digitada",
+            "maxLength": 255,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "motivo"
+        ]
+      },
+      "CompraRequest": {
+        "type": "object",
+        "description": "Entrada de mercancía de un proveedor",
+        "properties": {
+          "idProveedor": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id del proveedor",
+            "example": 1,
+            "exclusiveMinimum": 0
+          },
+          "lineas": {
+            "type": "array",
+            "description": "Productos recibidos, sin repetir",
+            "items": {
+              "$ref": "#/components/schemas/LineaCompraRequest"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "idProveedor",
+          "lineas"
+        ]
+      },
+      "LineaCompraRequest": {
+        "type": "object",
+        "description": "Producto recibido en la compra",
+        "properties": {
+          "idProducto": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id del producto",
+            "example": 1,
+            "exclusiveMinimum": 0
+          },
+          "cantidad": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Unidades recibidas",
+            "example": 10,
+            "exclusiveMinimum": 0
+          },
+          "precio": {
+            "type": "number",
+            "description": "Costo unitario en pesos",
+            "example": 3200.0,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "cantidad",
+          "idProducto",
+          "precio"
+        ]
+      },
+      "CompraResponse": {
+        "type": "object",
+        "description": "Compra con su detalle",
+        "properties": {
+          "idCompra": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id de la compra",
+            "example": 1
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha de la entrada",
+            "example": "2026-12-06"
+          },
+          "idProveedor": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id del proveedor",
+            "example": 1
+          },
+          "nombreProveedor": {
+            "type": "string",
+            "description": "Nombre del proveedor",
+            "example": "Distribuidora Andina"
+          },
+          "detalles": {
+            "type": "array",
+            "description": "Productos recibidos",
+            "items": {
+              "$ref": "#/components/schemas/DetalleCompraResponse"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Suma de los subtotales",
+            "example": 32000.0
+          }
+        }
+      },
+      "DetalleCompraResponse": {
+        "type": "object",
+        "description": "Línea de una compra",
+        "properties": {
+          "idProducto": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id del producto",
+            "example": 1
+          },
+          "codigo": {
+            "type": "string",
+            "description": "Código del producto",
+            "example": "7701234567890"
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre del producto",
+            "example": "Arroz Diana 1kg"
+          },
+          "cantidad": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Unidades recibidas",
+            "example": 10
+          },
+          "precio": {
+            "type": "number",
+            "description": "Costo unitario en pesos",
+            "example": 3200.0
+          },
+          "subtotal": {
+            "type": "number",
+            "description": "Cantidad por precio",
+            "example": 32000.0
+          }
+        }
+      },
+      "RegistroRequest": {
+        "type": "object",
+        "description": "Datos del registro público",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "description": "Nombre completo",
+            "example": "Ana Pérez",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "correo": {
+            "type": "string",
+            "format": "email",
+            "description": "Correo; se guarda en minúsculas",
+            "example": "ana.perez@ejemplo.com",
+            "maxLength": 150,
+            "minLength": 0
+          },
+          "contrasena": {
+            "type": "string",
+            "description": "Contraseña de 8 caracteres a 72 bytes",
+            "example": "Clave-Segura-2026",
+            "maxLength": 2147483647,
+            "minLength": 8
+          }
+        },
+        "required": [
+          "contrasena",
+          "correo",
+          "nombre"
+        ]
+      },
+      "RegistroResponse": {
+        "type": "object",
+        "description": "Resultado del registro",
+        "properties": {
+          "mensaje": {
+            "type": "string",
+            "description": "Confirmación",
+            "example": "Usuario registrado correctamente"
+          },
+          "usuario": {
+            "$ref": "#/components/schemas/UsuarioResponse",
+            "description": "Usuario creado"
+          }
+        }
+      },
+      "UsuarioResponse": {
+        "type": "object",
+        "description": "Datos públicos de un usuario",
+        "properties": {
+          "idUsuario": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id del usuario",
+            "example": 1
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre completo",
+            "example": "Ana Pérez"
+          },
+          "correo": {
+            "type": "string",
+            "description": "Correo con el que inicia sesión",
+            "example": "ana.perez@ejemplo.com"
+          },
+          "rol": {
+            "type": "string",
+            "description": "Rol que define sus permisos",
+            "enum": [
+              "ADMINISTRADOR",
+              "GERENTE",
+              "AUXILIAR_INVENTARIOS",
+              "CAJERO",
+              "COMPRAS"
+            ],
+            "example": "CAJERO"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "description": "Credenciales de inicio de sesión",
+        "properties": {
+          "correo": {
+            "type": "string",
+            "description": "Correo registrado",
+            "example": "ana.perez@ejemplo.com",
+            "minLength": 1
+          },
+          "contrasena": {
+            "type": "string",
+            "description": "Contraseña",
+            "example": "Clave-Segura-2026",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "contrasena",
+          "correo"
+        ]
+      },
+      "LoginResponse": {
+        "type": "object",
+        "description": "Resultado del inicio de sesión",
+        "properties": {
+          "mensaje": {
+            "type": "string",
+            "description": "Confirmación",
+            "example": "Autenticación satisfactoria"
+          },
+          "token": {
+            "type": "string",
+            "description": "Token JWT para la cabecera Authorization"
+          },
+          "tipoToken": {
+            "type": "string",
+            "description": "Esquema de la cabecera Authorization",
+            "example": "Bearer"
+          },
+          "expiraEn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Segundos de vigencia del token",
+            "example": 3600
+          },
+          "usuario": {
+            "$ref": "#/components/schemas/UsuarioResponse",
+            "description": "Usuario autenticado"
+          }
+        }
+      },
+      "CambioRolRequest": {
+        "type": "object",
+        "description": "Rol nuevo de un usuario",
+        "properties": {
+          "rol": {
+            "type": "string",
+            "description": "Código del rol",
+            "example": "GERENTE",
+            "pattern": "ADMINISTRADOR|GERENTE|AUXILIAR_INVENTARIOS|CAJERO|COMPRAS"
+          }
+        },
+        "required": [
+          "rol"
+        ]
+      },
+      "VentasDiariasResponse": {
+        "type": "object",
+        "description": "Resumen de las ventas de un día",
+        "properties": {
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "description": "Día del reporte",
+            "example": "2026-12-06"
+          },
+          "ventasRegistradas": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Ventas vigentes del día",
+            "example": 12
+          },
+          "ventasAnuladas": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Ventas de ese día que fueron anuladas",
+            "example": 1
+          },
+          "totalVendido": {
+            "type": "number",
+            "description": "Total vendido en pesos, sin las anuladas",
+            "example": 185000.0
+          }
+        }
+      },
+      "ProductoReporteResponse": {
+        "type": "object",
+        "description": "Producto que requiere atención",
+        "properties": {
+          "idProducto": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id del producto",
+            "example": 1
+          },
+          "codigo": {
+            "type": "string",
+            "description": "Código del producto",
+            "example": "7701234567890"
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre del producto",
+            "example": "Arroz Diana 1kg"
+          },
+          "categoria": {
+            "type": "string",
+            "description": "Nombre de la categoría",
+            "example": "Granos"
+          },
+          "stock": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Unidades disponibles",
+            "example": 3
+          },
+          "fechaVencimiento": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha de vencimiento; nula si el producto no vence",
+            "example": "2026-12-20"
+          }
+        }
+      },
+      "MovimientoProductoResponse": {
+        "type": "object",
+        "description": "Movimiento de inventario de un producto",
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "description": "COMPRA y ANULACION suman al stock; VENTA resta",
+            "enum": [
+              "COMPRA",
+              "VENTA",
+              "ANULACION"
+            ],
+            "example": "VENTA"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha del movimiento",
+            "example": "2026-12-06"
+          },
+          "cantidad": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Unidades del movimiento",
+            "example": 2
+          },
+          "precio": {
+            "type": "number",
+            "description": "Costo unitario en compras; precio unitario en ventas y anulaciones",
+            "example": 4500.0
+          },
+          "referencia": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Id de la compra o de la venta",
+            "example": 1
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
