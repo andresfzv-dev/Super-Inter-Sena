@@ -64,4 +64,16 @@ public class ProductoRepositoryEnMemoria implements ProductoRepository {
                         || producto.getCategoria().getIdCategoria().equals(idCategoria))
                 .toList();
     }
+
+    @Override
+    public boolean aumentarStock(int idProducto, int cantidad) {
+        return productos.computeIfPresent(idProducto, (id, producto) ->
+                producto.toBuilder().stock(producto.getStock() + cantidad).build()) != null;
+    }
+
+    @Override
+    public boolean descontarStock(int idProducto, int cantidad) {
+        Producto producto = productos.get(idProducto);
+        return producto != null && producto.getStock() >= cantidad && aumentarStock(idProducto, -cantidad);
+    }
 }

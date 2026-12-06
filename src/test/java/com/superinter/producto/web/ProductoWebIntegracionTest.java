@@ -9,8 +9,6 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -18,6 +16,7 @@ import java.util.stream.Collectors;
 import javax.sql.DataSource;
 
 import com.superinter.categoria.repository.CategoriaRepository;
+import com.superinter.soporte.DatosDePrueba;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,7 +33,6 @@ class ProductoWebIntegracionTest {
 
     private static final String CODIGO_PRUEBA = "TEST-WEB-001";
     private static final String NOMBRE_PRUEBA = "Café Águila Roja 500g";
-    private static final String SQL_LIMPIAR_DATOS_DE_PRUEBA = "DELETE FROM productos WHERE codigo LIKE 'TEST-%'";
 
     private final HttpClient cliente = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
@@ -131,9 +129,6 @@ class ProductoWebIntegracionTest {
     }
 
     private void eliminarDatosDePrueba() throws SQLException {
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(SQL_LIMPIAR_DATOS_DE_PRUEBA)) {
-            statement.executeUpdate();
-        }
+        DatosDePrueba.eliminar(dataSource);
     }
 }

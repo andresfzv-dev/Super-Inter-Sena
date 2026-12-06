@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { formatearFecha, formatearPrecio } from '../../../utils/formato';
 
-export default function TablaProductos({ productos, onEliminar }) {
+export default function TablaProductos({ productos, puedeModificar, onEliminar }) {
   if (productos.length === 0) {
     return (
       <div className="empty-state">
@@ -25,7 +25,7 @@ export default function TablaProductos({ productos, onEliminar }) {
               <th scope="col">Precio</th>
               <th scope="col">Stock</th>
               <th scope="col">Vencimiento</th>
-              <th scope="col">Acciones</th>
+              {puedeModificar && <th scope="col">Acciones</th>}
             </tr>
           </thead>
           <tbody>
@@ -43,27 +43,29 @@ export default function TablaProductos({ productos, onEliminar }) {
                   )}
                 </td>
                 <td>{formatearFecha(producto.fechaVencimiento)}</td>
-                <td>
-                  {/* El aria-label incluye el nombre porque todas las filas tienen botones con
-                      el mismo texto y un lector de pantalla no sabría a qué producto aplican. */}
-                  <div className="flex flex-gap-2">
-                    <Link
-                      className="btn btn-secondary btn-sm"
-                      to={`/productos/${producto.idProducto}/editar`}
-                      aria-label={`Editar ${producto.nombre}`}
-                    >
-                      Editar
-                    </Link>
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      onClick={() => onEliminar(producto)}
-                      aria-label={`Eliminar ${producto.nombre}`}
-                    >
-                      Eliminar
-                    </button>
-                  </div>
-                </td>
+                {puedeModificar && (
+                  <td>
+                    {/* El aria-label incluye el nombre porque todas las filas tienen botones con
+                        el mismo texto y un lector de pantalla no sabría a qué producto aplican. */}
+                    <div className="flex flex-gap-2">
+                      <Link
+                        className="btn btn-secondary btn-sm"
+                        to={`/productos/${producto.idProducto}/editar`}
+                        aria-label={`Editar ${producto.nombre}`}
+                      >
+                        Editar
+                      </Link>
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        onClick={() => onEliminar(producto)}
+                        aria-label={`Eliminar ${producto.nombre}`}
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

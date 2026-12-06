@@ -1,15 +1,17 @@
 package com.superinter.usuario.repository;
 
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import javax.sql.DataSource;
 
 import com.superinter.common.exception.AccesoDatosException;
 import com.superinter.common.exception.ConflictoException;
+import com.superinter.common.jdbc.ConexionJdbc;
 import com.superinter.usuario.domain.Rol;
 import com.superinter.usuario.domain.Usuario;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Implementación de {@link UsuarioRepository} con JDBC puro.
+ * La conexión se obtiene con {@link ConexionJdbc} para participar en las transacciones.
  */
 @Repository
 @RequiredArgsConstructor
@@ -32,11 +35,21 @@ public class JdbcUsuarioRepository implements UsuarioRepository {
             VALUES (?, ?, ?, ?)
             """;
 
-    private static final String SQL_BUSCAR_POR_CORREO = """
-            SELECT id_usuario, nombre, correo, contrasena, rol
-            FROM usuarios
-            WHERE correo = ?
-            """;
+    private static final String SQL_SELECCION_BASE =
+            "SELECT id_usuario, nombre, correo, contrasena, rol FROM usuarios ";
+
+    private static final String SQL_LISTAR_TODOS = SQL_SELECCION_BASE + "ORDER BY nombre, id_usuario";
+
+    private static final String SQL_BUSCAR_POR_ID = SQL_SELECCION_BASE + "WHERE id_usuario = ?";
+
+    // ORDER BY hace que todas las transacciones bloqueen las filas en el mismo orden; sin él,
+    // dos cambios cruzados podrían esperarse mutuamente (interbloqueo).
+    private static final String SQL_BUSCAR_Y_BLOQUEAR =
+            SQL_SELECCION_BASE + "WHERE id_usuario IN (?, ?) ORDER BY id_usuario FOR UPDATE";
+
+    private static final String SQL_ACTUALIZAR_ROL = "UPDATE usuarios SET rol = ? WHERE id_usuario = ?";
+
+    private static final String SQL_BUSCAR_POR_CORREO = SQL_SELECCION_BASE + "WHERE correo = ?";
 
     // Comparación exacta: chk_usuarios_correo_minusculas garantiza que en la tabla solo hay
     // correos en minúsculas, así que no hace falta lower() y se aprovecha el índice de la
@@ -48,7 +61,7 @@ public class JdbcUsuarioRepository implements UsuarioRepository {
 
     @Override
     public Usuario guardar(Usuario usuario) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_INSERTAR, COLUMNAS_GENERADAS)) {
 
             statement.setString(1, usuario.getNombre());
@@ -78,7 +91,7 @@ public class JdbcUsuarioRepository implements UsuarioRepository {
 
     @Override
     public Optional<Usuario> buscarPorCorreo(String correo) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_BUSCAR_POR_CORREO)) {
 
             statement.setString(1, correo);
@@ -96,7 +109,7 @@ public class JdbcUsuarioRepository implements UsuarioRepository {
 
     @Override
     public boolean existePorCorreo(String correo) {
-        try (Connection connection = dataSource.getConnection();
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
              PreparedStatement statement = connection.prepareStatement(SQL_EXISTE_CORREO)) {
 
             statement.setString(1, correo);
@@ -107,6 +120,56 @@ public class JdbcUsuarioRepository implements UsuarioRepository {
 
         } catch (SQLException excepcion) {
             throw new AccesoDatosException("Error al verificar el correo del usuario", excepcion);
+        }
+    }
+
+    @Override
+    public List<Usuario> listarTodos() {
+        return consultar(SQL_LISTAR_TODOS);
+    }
+
+    @Override
+    public Optional<Usuario> buscarPorId(int idUsuario) {
+        return consultar(SQL_BUSCAR_POR_ID, idUsuario).stream().findFirst();
+    }
+
+    @Override
+    public List<Usuario> buscarYBloquear(int idUsuario, int otroIdUsuario) {
+        return consultar(SQL_BUSCAR_Y_BLOQUEAR, idUsuario, otroIdUsuario);
+    }
+
+    @Override
+    public boolean actualizarRol(int idUsuario, Rol rol) {
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
+             PreparedStatement statement = connection.prepareStatement(SQL_ACTUALIZAR_ROL)) {
+
+            statement.setString(1, rol.name());
+            statement.setInt(2, idUsuario);
+            return statement.executeUpdate() > 0;
+
+        } catch (SQLException excepcion) {
+            throw new AccesoDatosException("Error al actualizar el rol del usuario con id " + idUsuario, excepcion);
+        }
+    }
+
+    private List<Usuario> consultar(String sql, int... ids) {
+        try (ConexionJdbc connection = ConexionJdbc.abrir(dataSource);
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            for (int indice = 0; indice < ids.length; indice++) {
+                statement.setInt(indice + 1, ids[indice]);
+            }
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                List<Usuario> usuarios = new ArrayList<>();
+                while (resultSet.next()) {
+                    usuarios.add(mapearUsuario(resultSet));
+                }
+                return usuarios;
+            }
+
+        } catch (SQLException excepcion) {
+            throw new AccesoDatosException("Error al consultar los usuarios", excepcion);
         }
     }
 

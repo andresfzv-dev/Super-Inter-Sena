@@ -35,3 +35,12 @@ export const PRODUCTOS = [
     categoria: CATEGORIAS[0],
   },
 ];
+
+/** Respuesta de POST /api/auth/login para un usuario con el rol indicado. */
+export const respuestaLogin = (rol) => ({
+  mensaje: 'Autenticación satisfactoria',
+  token: `token-${rol}`,
+  tipoToken: 'Bearer',
+  expiraEn: 3600,
+  usuario: { idUsuario: 1, nombre: 'Ana Pérez', correo: 'ana@ejemplo.com', rol },
+});

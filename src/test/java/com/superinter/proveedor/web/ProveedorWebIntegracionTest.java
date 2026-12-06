@@ -9,8 +9,6 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -20,6 +18,7 @@ import javax.sql.DataSource;
 import com.superinter.proveedor.dto.ProveedorRequest;
 import com.superinter.proveedor.dto.ProveedorResponse;
 import com.superinter.proveedor.service.ProveedorService;
+import com.superinter.soporte.DatosDePrueba;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +34,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 class ProveedorWebIntegracionTest {
 
     private static final String NOMBRE_PRUEBA = "TEST-Distribuidora Café Andino";
-    private static final String SQL_LIMPIAR_DATOS_DE_PRUEBA = "DELETE FROM proveedores WHERE nombre LIKE 'TEST-%'";
 
     private final HttpClient cliente = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
@@ -127,9 +125,6 @@ class ProveedorWebIntegracionTest {
     }
 
     private void eliminarDatosDePrueba() throws SQLException {
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(SQL_LIMPIAR_DATOS_DE_PRUEBA)) {
-            statement.executeUpdate();
-        }
+        DatosDePrueba.eliminar(dataSource);
     }
 }

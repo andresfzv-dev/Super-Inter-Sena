@@ -20,6 +20,7 @@
 
     <properties>
         <java.version>21</java.version>
+        <springdoc.version>3.1.1</springdoc.version>
     </properties>
 
     <dependencies>
@@ -51,6 +52,14 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
+
+        <!-- Documentación OpenAPI 3 y Swagger UI. La 3.1.x es la línea compilada con
+             Spring Boot 4.1; Spring Boot no administra esta versión. -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
         </dependency>
 
         <!-- Driver JDBC de PostgreSQL -->

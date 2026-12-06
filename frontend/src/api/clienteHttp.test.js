@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { iniciarSesion, obtenerEstado } from '../features/sesion/sesion';
+import { respuestaLogin } from '../test/datosPrueba';
 import { ErrorApi, solicitar } from './clienteHttp';
 
 const MENSAJE_SIN_CONEXION =
@@ -114,5 +116,59 @@ describe('solicitar', () => {
 
     expect(error.estado).toBe(0);
     expect(error.message).toBe(MENSAJE_SIN_CONEXION);
+  });
+});
+
+describe('solicitar con sesión iniciada', () => {
+  it('envía el token en la cabecera Authorization', async () => {
+    iniciarSesion(respuestaLogin('CAJERO'));
+    const fetchSimulado = simularFetch(respuestaJson([], 200));
+
+    await solicitar('/api/productos');
+
+    expect(fetchSimulado).toHaveBeenCalledWith('/api/productos', {
+      method: 'GET',
+      headers: { Accept: 'application/json', Authorization: 'Bearer token-CAJERO' },
+    });
+  });
+
+  it('borra la sesión y la marca como expirada ante un 401', async () => {
+    iniciarSesion(respuestaLogin('CAJERO'));
+    simularFetch(respuestaJson({ detail: 'El token está vencido' }, 401));
+
+    const error = await solicitar('/api/productos').catch((e) => e);
+
+    expect(error.estado).toBe(401);
+    expect(obtenerEstado()).toEqual({ sesion: null, expirada: true });
+    expect(sessionStorage).toHaveLength(0);
+  });
+
+  it('conserva la sesión ante un 403', async () => {
+    iniciarSesion(respuestaLogin('CAJERO'));
+    simularFetch(respuestaJson({ detail: 'Su rol no tiene permiso' }, 403));
+
+    await solicitar('/api/productos/1', { metodo: 'DELETE' }).catch((e) => e);
+
+    expect(obtenerEstado().sesion.token).toBe('token-CAJERO');
+  });
+
+  it('no cierra una sesión nueva por el 401 atrasado de la anterior', async () => {
+    iniciarSesion(respuestaLogin('CAJERO'));
+    let responder;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockReturnValue(
+        new Promise((resolver) => {
+          responder = resolver;
+        }),
+      ),
+    );
+    const peticion = solicitar('/api/productos').catch((e) => e);
+
+    iniciarSesion(respuestaLogin('GERENTE'));
+    responder(respuestaJson({}, 401));
+    await peticion;
+
+    expect(obtenerEstado().sesion.token).toBe('token-GERENTE');
   });
 });

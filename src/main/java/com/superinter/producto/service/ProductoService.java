@@ -83,4 +83,35 @@ public class ProductoService {
                 .map(ProductoResponse::desde)
                 .toList();
     }
+
+    /**
+     * Suma unidades al stock: entrada de mercancía (RF-14) o devolución por una venta anulada
+     * (RF-10). Junto con {@link #descontarStock} implementa actualizarStock() del diagrama de
+     * clases. Se invoca dentro de la transacción de la compra o de la venta.
+     *
+     * @return el producto con el stock ya actualizado
+     * @throws RecursoNoEncontradoException si el producto no existe
+     */
+    public ProductoResponse aumentarStock(int idProducto, int cantidad) {
+        if (!productoRepository.aumentarStock(idProducto, cantidad)) {
+            throw new RecursoNoEncontradoException(RECURSO, idProducto);
+        }
+        return obtenerPorId(idProducto);
+    }
+
+    /**
+     * Resta unidades del stock por una venta (RF-09).
+     *
+     * @return el producto con el stock ya actualizado y el precio vigente
+     * @throws RecursoNoEncontradoException si el producto no existe
+     * @throws ConflictoException           si el stock no alcanza (regla de negocio 2)
+     */
+    public ProductoResponse descontarStock(int idProducto, int cantidad) {
+        if (!productoRepository.descontarStock(idProducto, cantidad)) {
+            // Sin filas actualizadas hay dos causas posibles; si no existe, aquí sale el 404.
+            Producto producto = buscarExistente(idProducto);
+            throw new ConflictoException("Stock insuficiente para el producto " + producto.getNombre());
+        }
+        return obtenerPorId(idProducto);
+    }
 }

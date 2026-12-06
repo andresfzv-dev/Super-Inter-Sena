@@ -9,12 +9,11 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
 import javax.sql.DataSource;
 
+import com.superinter.soporte.DatosDePrueba;
 import com.superinter.usuario.domain.Rol;
 import com.superinter.usuario.domain.Usuario;
 import com.superinter.usuario.repository.UsuarioRepository;
@@ -31,19 +30,16 @@ import tools.jackson.databind.json.JsonMapper;
  * Prueba de punta a punta del servicio web de autenticación: levanta la aplicación con
  * Tomcat, Spring Security y PostgreSQL, y envía peticiones HTTP reales.
  *
- * <p>Incluye pruebas de regresión: la API de productos, las JSP y sus formularios POST deben
- * seguir funcionando sin token después de agregar Spring Security.
+ * <p>Incluye pruebas de regresión: las JSP y sus formularios POST deben seguir
+ * funcionando sin token, y la API de productos, ahora protegida, debe responder con token.
  *
  * <p>Los usuarios de prueba usan correos con el prefijo test- y se eliminan antes y después
- * de cada prueba con la función eliminar_usuarios_de_prueba() (migración 004). Los
+ * de cada prueba con la función eliminar_datos_de_prueba() (migración 006). Los
  * proveedores de prueba usan el prefijo TEST-.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class AutenticacionIntegracionTest {
 
-    private static final String SQL_LIMPIAR_DATOS_DE_PRUEBA = "SELECT eliminar_usuarios_de_prueba()";
-    private static final String SQL_LIMPIAR_PROVEEDORES_DE_PRUEBA =
-            "DELETE FROM proveedores WHERE nombre LIKE 'TEST-%'";
 
     private static final String CORREO = "test-integracion@ejemplo.com";
     private static final String CONTRASENA = "Clave-Segura-2026";
@@ -219,11 +215,11 @@ class AutenticacionIntegracionTest {
         assertThat(cuerpo.get("rol").asString()).isEqualTo("CAJERO");
     }
 
-    // --- Regresión: Spring Security no debe afectar lo que ya era público ---
+    // --- Regresión: Spring Security no debe afectar las JSP ni a los clientes con token ---
 
     @Test
-    void laApiDeProductosSigueRespondiendoSinToken() throws Exception {
-        HttpResponse<String> respuesta = get("/api/productos");
+    void laApiDeProductosRespondeConToken() throws Exception {
+        HttpResponse<String> respuesta = getConToken("/api/productos", obtenerToken());
 
         assertThat(respuesta.statusCode()).isEqualTo(200);
         assertThat(respuesta.body()).startsWith("[");
@@ -274,7 +270,11 @@ class AutenticacionIntegracionTest {
     }
 
     private HttpResponse<String> perfil(String token) throws IOException, InterruptedException {
-        HttpRequest.Builder peticion = HttpRequest.newBuilder(URI.create(urlBase + "/api/auth/perfil")).GET();
+        return getConToken("/api/auth/perfil", token);
+    }
+
+    private HttpResponse<String> getConToken(String ruta, String token) throws IOException, InterruptedException {
+        HttpRequest.Builder peticion = HttpRequest.newBuilder(URI.create(urlBase + ruta)).GET();
         if (token != null) {
             peticion.header("Authorization", "Bearer " + token);
         }
@@ -296,12 +296,7 @@ class AutenticacionIntegracionTest {
     }
 
     private void eliminarDatosDePrueba() throws SQLException {
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement usuarios = connection.prepareStatement(SQL_LIMPIAR_DATOS_DE_PRUEBA);
-             PreparedStatement proveedores = connection.prepareStatement(SQL_LIMPIAR_PROVEEDORES_DE_PRUEBA)) {
-            usuarios.execute();
-            proveedores.executeUpdate();
-        }
+        DatosDePrueba.eliminar(dataSource);
     }
 
     /** Cuerpo de la petición tal como lo enviaría un cliente externo. */

@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { categoriasApi } from '../../../api/categoriasApi';
 import { ErrorApi } from '../../../api/clienteHttp';
 import { productosApi } from '../../../api/productosApi';
-import { CATEGORIAS, PRODUCTOS } from '../../../test/datosPrueba';
+import { CATEGORIAS, PRODUCTOS, respuestaLogin } from '../../../test/datosPrueba';
+import { iniciarSesion } from '../../sesion/sesion';
 import ProductoListaPage from './ProductoListaPage';
 
 // Se reemplazan los servicios para probar la pantalla sin el backend.
@@ -50,6 +51,7 @@ async function abrirEliminacion(usuario, nombre) {
 }
 
 beforeEach(() => {
+  iniciarSesion(respuestaLogin('ADMINISTRADOR'));
   vi.mocked(productosApi.listar).mockResolvedValue(PRODUCTOS);
   vi.mocked(categoriasApi.listar).mockResolvedValue(CATEGORIAS);
   vi.mocked(productosApi.eliminar).mockReset();
@@ -71,6 +73,31 @@ describe('ProductoListaPage', () => {
       '/productos/1/editar',
     );
   });
+
+  it.each(['ADMINISTRADOR', 'AUXILIAR_INVENTARIOS'])(
+    'muestra las acciones de modificación al rol %s',
+    async (rol) => {
+      iniciarSesion(respuestaLogin(rol));
+      renderizar();
+
+      expect(await screen.findByRole('link', { name: /^Editar Arroz/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Eliminar Arroz/ })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: '+ Registrar producto' })).toBeInTheDocument();
+    },
+  );
+
+  it.each(['GERENTE', 'CAJERO', 'COMPRAS'])(
+    'oculta las acciones de modificación al rol %s',
+    async (rol) => {
+      iniciarSesion(respuestaLogin(rol));
+      renderizar();
+
+      expect(await screen.findByText('Arroz Diana x 500g')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Registrar|Editar/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Eliminar/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('columnheader', { name: 'Acciones' })).not.toBeInTheDocument();
+    },
+  );
 
   it('filtra mientras se escribe y vuelve a mostrar todo con Limpiar', async () => {
     const usuario = userEvent.setup();

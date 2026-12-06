@@ -1,4 +1,10 @@
+import { nombreRol } from '../../features/sesion/roles';
+import { cerrarSesion } from '../../features/sesion/sesion';
+import { useSesion } from '../../features/sesion/useSesion';
+
 export default function Encabezado({ titulo, onAbrirMenu }) {
+  const { sesion } = useSesion();
+
   return (
     <>
       <button
@@ -22,6 +28,17 @@ export default function Encabezado({ titulo, onAbrirMenu }) {
       </button>
       <div className="app-header__title-group">
         <h1>{titulo}</h1>
+      </div>
+      <div className="app-header__user">
+        {sesion && (
+          <div className="app-header__user-info">
+            <div className="app-header__user-name">{sesion.usuario.nombre}</div>
+            <div className="app-header__user-role">{nombreRol(sesion.usuario.rol)}</div>
+          </div>
+        )}
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => cerrarSesion()}>
+          Cerrar sesión
+        </button>
       </div>
     </>
   );
