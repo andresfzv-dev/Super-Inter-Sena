@@ -25,4 +25,18 @@ public interface ProductoRepository {
     boolean existePorCodigoEnOtroProducto(String codigo, int idProductoExcluido);
 
     List<Producto> buscar(String nombre, Integer idCategoria);
+
+    /**
+     * Suma unidades al stock en una sola sentencia.
+     *
+     * @return {@code false} si el producto no existe
+     */
+    boolean aumentarStock(int idProducto, int cantidad);
+
+    /**
+     * Resta unidades del stock solo si alcanzan, en una sola sentencia.
+     *
+     * @return {@code false} si el stock es insuficiente o el producto no existe
+     */
+    boolean descontarStock(int idProducto, int cantidad);
 }

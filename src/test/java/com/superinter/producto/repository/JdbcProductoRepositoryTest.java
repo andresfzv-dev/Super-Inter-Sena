@@ -171,4 +171,38 @@ class JdbcProductoRepositoryTest {
                 .allSatisfy(producto ->
                         assertThat(producto.getCategoria().getIdCategoria()).isEqualTo(categoria.getIdCategoria()));
     }
+
+    @Test
+    void descontarStockSoloActualizaCuandoLasUnidadesAlcanzan() {
+        int id = productoRepository.guardar(crearProducto("010")).getIdProducto();
+
+        assertThat(productoRepository.descontarStock(id, 21)).isFalse();
+        assertThat(stockDe(id)).isEqualTo(20);
+
+        assertThat(productoRepository.descontarStock(id, 20)).isTrue();
+        assertThat(stockDe(id)).isZero();
+        assertThat(productoRepository.descontarStock(id, 1)).isFalse();
+    }
+
+    @Test
+    void aumentarStockSumaLasUnidades() {
+        int id = productoRepository.guardar(crearProducto("011")).getIdProducto();
+
+        assertThat(productoRepository.aumentarStock(id, 5)).isTrue();
+        assertThat(stockDe(id)).isEqualTo(25);
+        assertThat(productoRepository.aumentarStock(ID_INEXISTENTE, 5)).isFalse();
+    }
+
+    @Test
+    void aumentarStockPorEncimaDelMaximoLanzaConflicto() {
+        int id = productoRepository.guardar(crearProducto("012")).getIdProducto();
+
+        assertThatThrownBy(() -> productoRepository.aumentarStock(id, Integer.MAX_VALUE))
+                .isInstanceOf(ConflictoException.class);
+        assertThat(stockDe(id)).isEqualTo(20);
+    }
+
+    private int stockDe(int idProducto) {
+        return productoRepository.buscarPorId(idProducto).orElseThrow().getStock();
+    }
 }
