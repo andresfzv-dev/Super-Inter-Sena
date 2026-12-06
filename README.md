@@ -1,6 +1,6 @@
 # Super Inter
 
-Módulos de **gestión de productos** y **gestión de proveedores** del Sistema de Gestión Integral para el supermercado Super Inter, con un front-end en React para el módulo de productos y un **servicio web de registro e inicio de sesión** con token JWT.
+Módulos de **gestión de productos** y **gestión de proveedores** del Sistema de Gestión Integral para el supermercado Super Inter, con un front-end en React para el módulo de productos y una **API REST** de productos, proveedores, usuarios, compras, ventas y reportes, protegida con token JWT y permisos por rol.
 
 **Aprendiz:** Andrés Felipe Zambrano Velasquez
 **Programa:** Análisis y Desarrollo de Software (ADSO) – SENA, ficha 3336098
@@ -13,23 +13,25 @@ Módulos de **gestión de productos** y **gestión de proveedores** del Sistema 
 | GA7-220501096-AA4-EV03 – Componente front-end del proyecto formativo y proyectos de clase | Front-end en React del módulo de productos | `v4.0.0` |
 | GA7-220501096-AA5-EV01 – Diseño y desarrollo de servicios web – caso | Servicio web REST de registro e inicio de sesión con JWT | `v5.0.0` |
 | GA7-220501096-AA5-EV02 – Testing de la API con Postman | Pruebas de la API de autenticación con Postman | `v6.0.0` |
+| GA7-220501096-AA5-EV03 – Diseño y desarrollo de servicios web – proyecto | API REST del proyecto protegida con JWT y roles, documentada con OpenAPI | `v7.0.0` |
 
 ## Descripción
 
-Aplicación web que implementa el registro, consulta, actualización y eliminación de dos módulos, con acceso a datos por **JDBC**:
+Aplicación web cliente-servidor con acceso a datos por **JDBC**. Módulos:
 
 | Módulo | Interfaz web (servlets y JSP) | API REST | Front-end en React |
 |---|---|---|---|
 | Productos | Sí (AA2-EV02) | Sí (AA2-EV01) | Sí (AA4-EV03) |
-| Proveedores | Sí (AA3-EV01) | No | No |
-| Usuarios (registro e inicio de sesión) | No | Sí (AA5-EV01) | No |
+| Proveedores | Sí (AA3-EV01) | Sí (AA5-EV03) | No |
+| Usuarios (registro, inicio de sesión y roles) | No | Sí (AA5-EV01 y AA5-EV03) | Inicio de sesión (AA5-EV03) |
+| Compras, ventas y reportes | No | Sí (AA5-EV03) | No |
 
 ```
 Navegador (formularios HTML)        Cliente HTTP (curl, Postman, frontend)
             │                                   │
-            │                     Spring Security (valida el token JWT)
+            │                     Spring Security (token JWT y permisos por rol)
             │                                   │
-       Servlets + JSP          Controladores REST (productos, autenticación)
+       Servlets + JSP          Controladores REST
             └────────────────┬──────────────────┘
                      Servicios (reglas de negocio)
                              │
@@ -38,7 +40,7 @@ Navegador (formularios HTML)        Cliente HTTP (curl, Postman, frontend)
                         PostgreSQL
 ```
 
-Los servicios no dependen de servlets ni de JSP. La interfaz web actual y una futura API REST o front-end usan la misma lógica de negocio.
+Los servicios no dependen de servlets ni de JSP. Las JSP y la API REST usan la misma lógica de negocio.
 
 ## Tecnologías
 
@@ -53,6 +55,7 @@ Los servicios no dependen de servlets ni de JSP. La interfaz web actual y una fu
 | JDBC (`DataSource`, `PreparedStatement`, `ResultSet`) | Acceso a datos |
 | HikariCP | Pool de conexiones JDBC |
 | PostgreSQL 16 | Base de datos |
+| springdoc-openapi 3.1.1 | Documentación OpenAPI y Swagger UI |
 | Maven Wrapper | Construcción del proyecto (empaquetado WAR) |
 | JUnit 5 y AssertJ | Pruebas |
 | Lombok | Reducción de código repetitivo |
@@ -161,7 +164,7 @@ Los comentarios explican **por qué** se tomó una decisión, no qué hace cada 
 
 ## Front-end en React (AA4-EV03)
 
-Aplicación de una sola página (SPA) en `frontend/` que implementa el módulo de productos consumiendo la API REST de AA2-EV01. El backend no se modificó.
+Aplicación de una sola página (SPA) en `frontend/` que implementa el módulo de productos consumiendo la API REST de AA2-EV01. En esa evidencia el backend no se modificó. Desde AA5-EV03 la API exige token, así que el front-end tiene pantalla de inicio de sesión.
 
 ### Arquitectura
 
@@ -195,6 +198,7 @@ El front-end queda en http://localhost:5173. El detalle de comandos y estructura
 
 | Ruta | Pantalla | Operaciones de la API |
 |---|---|---|
+| `/login` | Inicio de sesión (AA5-EV03). Las demás rutas exigen sesión iniciada | `POST /api/auth/login` |
 | `/` | Redirige a `/productos` | — |
 | `/productos` | Listado con búsqueda por nombre, filtro por categoría y eliminación con ventana de confirmación | `GET /api/productos`, `GET /api/categorias`, `DELETE /api/productos/{id}` |
 | `/productos/nuevo` | Registro | `GET /api/categorias`, `POST /api/productos` |
@@ -211,6 +215,7 @@ Al guardar o eliminar, el listado muestra los mismos mensajes del módulo JSP ("
 | `400` con `errores` por campo | Mensaje del backend junto a cada campo |
 | `409` (código duplicado, producto con ventas o compras) | Alerta general en el formulario o en la ventana de eliminación |
 | `404` o id de ruta no válido | Alerta "Producto con id N no existe" sin mostrar el formulario |
+| `401` (token vencido o inválido) | Se borra la sesión y vuelve a `/login` con el aviso "Tu sesión terminó" |
 | Backend apagado (falla de `fetch` o `502`/`503`/`504` del proxy) | "No se pudo conectar con el servidor. Verifique que el backend esté en ejecución." |
 
 Los campos con error reciben la clase `has-error`, `aria-invalid` y `aria-describedby`, para que el mensaje sea visible y lo anuncien los lectores de pantalla.
@@ -237,16 +242,17 @@ cd frontend
 npm test
 ```
 
-67 pruebas automatizadas con Vitest, Testing Library y user-event. No requieren el backend: en las pruebas de páginas los servicios de la API se reemplazan con `vi.mock`.
+82 pruebas automatizadas con Vitest, Testing Library y user-event. No requieren el backend: en las pruebas de páginas los servicios de la API se reemplazan con `vi.mock`.
 
 | Archivo | Pruebas | Qué verifica |
 |---|---|---|
-| `clienteHttp.test.js` | 9 | Respuesta 2xx, envío de JSON, 204, ProblemDetail 400, error sin JSON, falla de red y 502 del proxy |
+| `App.test.jsx` | 6 | Redirección a `/login`, inicio de sesión correcto y fallido, errores por campo, `401` y cierre de sesión |
+| `clienteHttp.test.js` | 13 | Envío del token, `401`, `403`, respuesta 2xx, envío de JSON, 204, ProblemDetail 400, error sin JSON, falla de red y 502 del proxy |
 | `productosApi.test.js` | 6 | Ruta y método de cada servicio según el contrato de la API |
 | `formato.test.js` | 6 | Precio en COP y fecha sin desfase por zona horaria |
 | `productoFormulario.test.js` | 21 | Validaciones de obligatorios, longitudes, precio y stock; conversiones `aSolicitud` y `desdeProducto` |
 | `filtrarProductos.test.js` | 4 | Nombre sin distinguir mayúsculas, categoría y ambos combinados |
-| `ProductoListaPage.test.jsx` | 10 | Listado, filtros en vivo, estado vacío, mensaje de éxito, error de conexión, eliminación confirmada, cancelada y con 409 |
+| `ProductoListaPage.test.jsx` | 15 | Acciones visibles según el rol, listado, filtros en vivo, estado vacío, mensaje de éxito, error de conexión, eliminación confirmada, cancelada y con 409 |
 | `ProductoFormularioPage.test.jsx` | 11 | Errores del cliente, registro, 409, errores 400 por campo, edición, 404 e id no válido |
 
 Además se hizo una prueba manual de punta a punta con el backend y PostgreSQL (11 casos, incluida la vista móvil y el backend apagado). Los datos de prueba usaron el prefijo `TEST-` y se eliminaron al terminar.
@@ -413,7 +419,7 @@ JWT_EXPIRACION=60m
 - **Rol por defecto:** el registro público asigna siempre `CAJERO`. Por mínimo privilegio y por la regla de negocio 3, el cliente no puede elegir su rol; cambiarlo es tarea del administrador (HU4).
 - **Correo normalizado:** se guarda y se busca sin espacios y en minúsculas. La restricción `chk_usuarios_correo_minusculas` lo garantiza en la base de datos, así que la restricción única del correo tampoco distingue mayúsculas.
 - **CSRF desactivado:** la autenticación no usa cookies ni sesión; el token viaja en la cabecera `Authorization`, que un sitio externo no puede agregar a una petición del navegador. Además, los formularios JSP envían POST sin token CSRF. Debe activarse si en el futuro se agrega un inicio de sesión por sesión o cookies.
-- **Endpoints públicos:** solo `/api/auth/perfil` exige token. Las JSP, la API de productos y el front-end en React siguen funcionando sin iniciar sesión, porque aún no tienen pantalla de inicio de sesión.
+- **Endpoints públicos:** en AA5-EV01 solo `/api/auth/perfil` exigía token. Desde AA5-EV03 lo exige toda la API, excepto el registro y el login; las JSP siguen siendo públicas.
 - **Sin `formLogin` ni `httpBasic`:** la única forma de autenticarse es el endpoint de login. Spring Security no genera un usuario ni una contraseña por defecto.
 - **Registro de actividades (RNF-04):** se registran el registro de un usuario (`info`, con el id), el inicio de sesión exitoso (`info`, con el id) y el fallido (`warn`, con el correo). Nunca se registran contraseñas, hashes ni tokens.
 
@@ -568,10 +574,10 @@ psql -U postgres -h localhost -p 5434 -d super-inter \
 
 ### Pendientes
 
-- **Proteger los demás módulos con el token:** hoy solo `/api/auth/perfil` lo exige. La API de productos, las JSP y los demás endpoints siguen siendo públicos.
-- **Pantalla de inicio de sesión** en el front-end en React y en las JSP.
-- **Gestión de usuarios y roles por el administrador (HU4):** consultar usuarios y cambiar su rol. Requerirá una migración con permiso `UPDATE` sobre `usuarios`.
-- **Token inválido en rutas públicas:** si una petición a una ruta pública trae `Authorization: Bearer` con un token inválido, Spring Security responde `401`. Es el comportamiento normal del resource server; hay que tenerlo en cuenta cuando el front-end empiece a enviar el token.
+La protección de los demás módulos, la pantalla de inicio de sesión del front-end y la gestión de roles se resolvieron en [AA5-EV03](#api-del-proyecto-aa5-ev03). Quedan:
+
+- **Autenticación en las JSP.**
+- **Token inválido en rutas públicas:** si una petición a una ruta pública trae `Authorization: Bearer` con un token inválido, Spring Security responde `401`. Es el comportamiento normal del resource server. El front-end no envía el token en el login.
 
 ## Testing de la API con Postman (AA5-EV02)
 
@@ -620,9 +626,150 @@ Todas las peticiones comprueban además que la respuesta sea JSON y que tarde me
 | Newman, primera ejecución | 12 | 71 | 0 | 194 ms |
 | Newman, segunda ejecución | 12 | 71 | 0 | 99 ms |
 
+## API del proyecto (AA5-EV03)
+
+Servicios web REST que cubren las características principales del proyecto formativo: inventario, proveedores, compras, ventas, reportes y usuarios. Todos exigen token y rol.
+
+### Arquitectura
+
+```
+Cliente ──▶ Spring Security ──▶ Controlador ──▶ Servicio (@Transactional) ──▶ Repositorios JDBC ──▶ PostgreSQL
+            token y rol          DTO validados    reglas de negocio             misma conexión
+```
+
+`venta` y `compra` modifican el stock a través de `ProductoService`, nunca con el repositorio de productos. `reporte` solo hace consultas.
+
+### Servicios
+
+| Módulo | Método y ruta | Requisitos |
+|---|---|---|
+| Autenticación | `POST /api/auth/registro`, `POST /api/auth/login`, `GET /api/auth/perfil` | RF-17, RNF-01 |
+| Productos | `GET`, `POST /api/productos`; `GET`, `PUT`, `DELETE /api/productos/{id}` | RF-01, RF-04 |
+| Categorías | `GET /api/categorias` | RF-01, RF-25 |
+| Historial | `GET /api/productos/{id}/historial` | RF-05, RF-26 |
+| Proveedores | `GET`, `POST /api/proveedores`; `GET`, `PUT`, `DELETE /api/proveedores/{id}` | RF-15 |
+| Compras | `GET`, `POST /api/compras`; `GET /api/compras/{id}` | RF-14, RF-02, RF-25 |
+| Ventas | `GET`, `POST /api/ventas`; `GET /api/ventas/{id}`; `POST /api/ventas/{id}/anulacion` | RF-07, RF-09, RF-10, RF-11, RF-25 |
+| Reportes | `GET /api/reportes/ventas-diarias`, `/stock-bajo`, `/proximos-a-vencer` | RF-03, RF-12, RF-18, RF-21, RF-22 |
+| Usuarios | `GET /api/usuarios`, `GET /api/usuarios/{id}`, `PATCH /api/usuarios/{id}/rol` | RF-17, RNF-02 |
+
+Los ejemplos de peticiones y respuestas están en [`ENDPOINTS.md`](ENDPOINTS.md).
+
+### Matriz de roles
+
+| Recurso | Administrador | Gerente | Auxiliar de inventarios | Cajero | Compras |
+|---|---|---|---|---|---|
+| Perfil | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Productos y categorías: lectura | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Productos: crear, editar y eliminar | ✓ | | ✓ | | |
+| Historial de producto | ✓ | ✓ | ✓ | | |
+| Proveedores: lectura | ✓ | ✓ | | | ✓ |
+| Proveedores: crear, editar y eliminar | ✓ | | | | ✓ |
+| Compras: registrar | ✓ | | ✓ | | ✓ |
+| Compras: lectura | ✓ | ✓ | ✓ | | ✓ |
+| Ventas: registrar | ✓ | | | ✓ | |
+| Ventas: lectura | ✓ | ✓ | | ✓ | |
+| Ventas: anular | ✓ | | | | |
+| Reporte de ventas del día | ✓ | ✓ | | | |
+| Reportes de stock bajo y próximos a vencer | ✓ | ✓ | ✓ | | |
+| Usuarios | ✓ | | | | |
+
+La matriz sale de las clases de usuario del documento de requerimientos. Dos permisos son decisiones del proyecto: solo el administrador anula ventas (regla de negocio 3) y el auxiliar de inventarios registra entradas de mercancía (HU2 y HU3).
+
+Está completa en `SeguridadConfig`, y no en anotaciones por método, para poder compararla con el documento en un solo lugar. Una ruta de `/api` que no esté en ella queda denegada, así un endpoint nuevo no queda abierto por olvido. `MatrizDeRolesTest` prueba cada operación con los cinco roles y sin token.
+
+### Token y Swagger UI
+
+1. Iniciar el backend y abrir http://localhost:8080/swagger-ui.html.
+2. Ejecutar `POST /api/auth/login` y copiar el campo `token`.
+3. Pulsar **Authorize** y pegar solo el token, sin la palabra Bearer.
+
+El token conserva el rol que tenía el usuario al iniciar sesión: después de un cambio de rol hay que iniciar sesión de nuevo.
+
+### Primer administrador
+
+El registro público siempre crea usuarios `CAJERO`, y solo un administrador cambia roles. El primero se promueve a mano, una sola vez, después de registrarse:
+
+```bash
+psql -U postgres -h localhost -p 5434 -d super-inter -v correo=CORREO_REGISTRADO -f database/promover_administrador.sql
+```
+
+Los demás roles se asignan con `PATCH /api/usuarios/{id}/rol`. Un administrador no puede quitarse su propio rol (`409`). Al cambiar un rol también se verifica en la base de datos que el solicitante siga siendo administrador: si solo se confiara en el token, dos administradores podrían quitarse el rol entre sí y dejar el sistema sin ninguno.
+
+### Transacciones y control de stock
+
+- **Atomicidad:** una venta o una compra escribe en varias tablas dentro de un método `@Transactional`. Si una línea falla, no queda guardada la cabecera ni el stock de las demás.
+- **`ConexionJdbc`:** los repositorios obtienen la conexión con `DataSourceUtils`, que entrega la de la transacción activa. Con `dataSource.getConnection()` cada repositorio usaría otra conexión y sus cambios no se revertirían.
+- **Sin ventas por encima del stock (regla de negocio 2):** se descuenta con `UPDATE productos SET stock = stock - ? WHERE id_producto = ? AND stock >= ?`. La condición y la resta van en la misma sentencia, así que dos ventas simultáneas no pueden dejarlo negativo.
+- **Sin interbloqueos:** los productos se actualizan siempre en orden de id.
+- **Precio de la venta:** es el del producto en ese momento y se guarda en el detalle; el cliente no envía precios. El total se calcula y no se guarda.
+- **Producto repetido:** responde `400`. Agrupar las líneas ocultaría un error de digitación y, en las compras, podrían tener costos distintos.
+- **Anulación:** guarda fecha, motivo y usuario, y devuelve el stock. En el historial aparece como un movimiento `ANULACION`.
+
+### Cambios en la base de datos
+
+| Migración | Contenido |
+|---|---|
+| `005_modulo_ventas_compras.sql` | Estado y datos de anulación en `ventas`, con un `CHECK` que exige los tres datos solo si está anulada; índices para los filtros; permisos mínimos de la aplicación (sin `DELETE` en ventas ni compras, y `UPDATE` solo en las columnas de anulación y en `usuarios.rol`) |
+| `006_limpieza_datos_de_prueba.sql` | Función `eliminar_datos_de_prueba()`, que borra los datos con prefijo `TEST-` y `test-` |
+
+```bash
+psql -U postgres -h localhost -p 5434 -d super-inter -v ON_ERROR_STOP=1 \
+  -f database/migrations/005_modulo_ventas_compras.sql \
+  -f database/migrations/006_limpieza_datos_de_prueba.sql
+```
+
+### Documentación de los servicios
+
+- **Swagger UI:** http://localhost:8080/swagger-ui.html, con el backend en ejecución.
+- **Especificación OpenAPI:** [`docs/api/openapi.json`](docs/api/openapi.json).
+- **Endpoints con ejemplos:** [`ENDPOINTS.md`](ENDPOINTS.md).
+- **Postman:** [`docs/postman/Super-Inter-API.postman_collection.json`](docs/postman/Super-Inter-API.postman_collection.json), con una carpeta por módulo.
+
+### Pruebas
+
+| Prueba | Resultado |
+|---|---|
+| Backend (`./mvnw clean test`) | 272 pruebas, 0 fallos |
+| Front-end (`npm test`) | 82 pruebas, 0 fallos |
+| Colección `Super-Inter-API` con Newman | 77 peticiones, 241 verificaciones, 0 fallos |
+| Recorrido en navegador de Swagger UI, el front-end y las JSP | Sin fallos |
+
+Incluyen el flujo completo (compra, venta, reporte, anulación e historial), la reversión de una venta cuando la segunda línea no tiene stock y 20 ventas simultáneas sobre 5 unidades.
+
+Para ejecutar la colección se necesita un usuario por rol. Sus credenciales se escriben en una **copia local** del entorno, fuera del repositorio. Los correos no deben empezar por `test-`, porque las pruebas del backend borran esos usuarios.
+
+```bash
+npx newman@6 run docs/postman/Super-Inter-API.postman_collection.json -e RUTA_DE_LA_COPIA_LOCAL
+```
+
+### Registro de actividades (RNF-04)
+
+Se registran las ventas, las anulaciones, las compras y los cambios de rol (`info`), y los accesos denegados (`warn`). Nunca tokens ni contraseñas.
+
+### Fuera de alcance
+
+- RF-06 y RF-23: inventario físico.
+- RF-08: factura electrónica válida ante la DIAN.
+- Descuentos de RF-11: no existen en el modelo.
+- RF-13 como pedido separado de la recepción: la tabla `compras` representa la entrada de mercancía (RF-14).
+- RF-16, RF-19 y RF-20.
+- RF-24: exportar a PDF y Excel.
+- Notificaciones push.
+
+### Pendientes
+
+- **JSP sin autenticación:** permiten modificar productos y proveedores sin iniciar sesión.
+- **Registro público:** quien se registra queda como `CAJERO` y puede vender. Falta una activación por el administrador.
+- **Stock mínimo:** el umbral 5 es provisional hasta que exista la configuración de RF-19.
+- **Anulación de compras.**
+- **Proveedores para el auxiliar de inventarios:** registra compras, pero no puede consultar proveedores, así que necesita conocer el id.
+- **Edición de productos:** reemplaza el stock completo. Si se vende mientras alguien edita el producto, ese descuento se pierde.
+- **Paginación** de los listados de ventas y compras.
+
 ## Uso de JDBC
 
-El proyecto **no usa JPA ni Hibernate**. Todas las operaciones SQL están escritas a mano con la API estándar de JDBC en `JdbcProductoRepository`, `JdbcCategoriaRepository`, `JdbcProveedorRepository` y `JdbcUsuarioRepository`. Spring Boot solo administra el pool de conexiones (`DataSource`).
+El proyecto **no usa JPA ni Hibernate**. Todas las operaciones SQL están escritas a mano con la API estándar de JDBC en las clases `Jdbc...Repository` de cada módulo. Spring solo administra el pool de conexiones (`DataSource`) y las transacciones.
 
 | Operación | Método | Sentencia | API JDBC |
 |---|---|---|---|
@@ -633,7 +780,7 @@ El proyecto **no usa JPA ni Hibernate**. Todas las operaciones SQL están escrit
 
 - `PreparedStatement` con parámetros `?` en todas las consultas, incluida la búsqueda con filtros opcionales, lo que previene la inyección SQL.
 - Los campos opcionales se guardan con `setNull(..., Types.VARCHAR)` cuando no tienen valor.
-- `try-with-resources` para cerrar `Connection`, `PreparedStatement` y `ResultSet`.
+- `try-with-resources` para liberar la conexión (`ConexionJdbc`), `PreparedStatement` y `ResultSet`.
 - Los códigos SQLSTATE `23505` (valor duplicado) y `23503` (llave foránea) se traducen a errores de conflicto.
 
 ## Trazabilidad con los artefactos del proyecto
@@ -688,7 +835,7 @@ La consulta del inventario disponible se implementa en `/productos` (`ProductoLi
 | RNF-04 (log interno de actividades importantes) | Registro de usuarios e inicios de sesión exitosos y fallidos con `@Slf4j` |
 | Regla de negocio 3 (solo el administrador modifica parámetros) | El registro público no deja elegir el rol: siempre asigna `CAJERO` |
 | Clases y características de usuarios | Roles `ADMINISTRADOR`, `GERENTE`, `AUXILIAR_INVENTARIOS`, `CAJERO` y `COMPRAS`, con su nombre visible |
-| HU4 "Administrar usuarios" (GA2-220501093-AA1-EV03) | Crear usuario y asignar rol. La gestión de roles por el administrador queda para una evidencia futura |
+| HU4 "Administrar usuarios" (GA2-220501093-AA1-EV03) | Crear usuario y asignar rol. La gestión de roles por el administrador se implementó en AA5-EV03 |
 | Modelo conceptual y lógico | Entidad USUARIO: `id_usuario`, `nombre`, `correo`, `contrasena`, `rol` |
 | Diagrama de clases (GA4-220501095-AA2-EV04) | Clase `Usuario`; su operación `iniciarSesion()` está en `AutenticacionService.iniciarSesion` |
 
@@ -701,6 +848,29 @@ La consulta del inventario disponible se implementa en `/productos` (`ProductoLi
 | RNF-06 (tiempo de respuesta de las consultas inferior a 5 segundos) | Prueba común a las 12 peticiones, en el script de la colección |
 | RF-17 (creación de usuarios con roles y permisos específicos) | Casos 1 a 5: registro de usuarios y sus validaciones |
 | Regla de negocio 3 (solo el administrador modifica parámetros) | Caso 2: se ignora el rol `ADMINISTRADOR` enviado y se asigna `CAJERO` |
+
+### API del proyecto (AA5-EV03)
+
+| Artefacto | Aplicación |
+|---|---|
+| RF-02 y RF-09 (actualizar el inventario tras ventas y compras) | `ProductoService.aumentarStock` y `descontarStock`, dentro de la transacción |
+| RF-03 y RF-22 (alertas de stock bajo) | `GET /api/reportes/stock-bajo` |
+| RF-05 y RF-26 (historial de movimientos) | `GET /api/productos/{id}/historial` |
+| RF-07 y RF-11 (registrar ventas, precios y totales) | `POST /api/ventas`, `Venta.calcularTotal()` y `DetalleVenta.calcularSubtotal()` |
+| RF-10 (anular y registrar las anulaciones) | `POST /api/ventas/{id}/anulacion` y las columnas de anulación de `ventas` |
+| RF-12 y RF-18 (reportes diarios y estratégicos) | `GET /api/reportes/ventas-diarias` |
+| RF-14 (recepción de mercancía) | `POST /api/compras` |
+| RF-15 (información de los proveedores) | `/api/proveedores` |
+| RF-17 y HU4 (usuarios con roles y permisos) | `/api/usuarios` |
+| RF-21 (productos próximos a vencer) | `GET /api/reportes/proximos-a-vencer` |
+| RF-25 (filtros por fecha y proveedor) | Parámetros de `GET /api/ventas`, `GET /api/compras` y `GET /api/proveedores` |
+| RNF-01 y RNF-02 (autenticación y permisos por rol) | `SeguridadConfig` |
+| RNF-04 (log de actividades) | Ventas, anulaciones, compras, cambios de rol y accesos denegados |
+| RNF-05 y RNF-06 (menos de 5 segundos) | Prueba común de la colección de Postman; respuesta más lenta: 248 ms |
+| Regla de negocio 2 (sin ventas con stock insuficiente) | `UPDATE` condicional y respuesta `409` |
+| Regla de negocio 3 (solo el administrador modifica parámetros) | Roles y anulación de ventas exclusivos del administrador |
+| HU1, HU2 y HU3 | Registro de ventas, entrada de mercancía y proveedores |
+| Diagrama de clases (GA4-220501095-AA2-EV04) | `Venta`, `DetalleVenta`, `Compra` y `DetalleCompra`; `registrarVenta()` y `registrarCompra()` están en los servicios |
 
 ### Ajustes justificados
 
@@ -721,6 +891,9 @@ La consulta del inventario disponible se implementa en `/productos` (`ProductoLi
 - **Límite de 72 bytes también en el login (AA5-EV01):** no estaba en el diseño inicial. Se agregó porque BCrypt ignora lo que pase de 72 bytes al comparar, y sin el control se aceptaría una contraseña de 72 bytes con cualquier texto agregado.
 - **Hash fijo calculado al arrancar (AA5-EV01):** en lugar de escribir un hash en el código, se genera uno al crear `AutenticacionService` con el mismo `PasswordEncoder`, para que tenga siempre el mismo costo que los hashes reales.
 
+- **Estado de la venta (AA5-EV03):** el modelo lógico no permitía registrar las anulaciones que pide RF-10. Se agregaron el estado, la fecha, el motivo y el usuario que anula.
+- **Movimiento `ANULACION` (AA5-EV03):** se agregó al historial porque la anulación devuelve unidades; sin él, los movimientos no explicarían el stock.
+
 ## Estructura del proyecto
 
 ```
@@ -728,7 +901,10 @@ src/main/java/com/superinter/
 ├── SuperInterApplication.java
 ├── common/
 │   ├── exception/           Excepciones de la aplicación y manejador de la API REST
-│   ├── security/            Spring Security, JWT y respuestas 401/403 (AA5-EV01)
+│   ├── jdbc/                ConexionJdbc: conexión de la transacción activa (AA5-EV03)
+│   ├── openapi/             Documentación OpenAPI (AA5-EV03)
+│   ├── security/            Spring Security, JWT, matriz de roles y respuestas 401/403
+│   ├── validation/          Validaciones compartidas por ventas y compras (AA5-EV03)
 │   └── web/                 Utilidades comunes de los servlets
 ├── categoria/               Módulo de categorías (solo lectura)
 │   ├── domain/  repository/  dto/  service/  controller/
@@ -738,10 +914,17 @@ src/main/java/com/superinter/
 │   └── web/                 Servlets y modelo del formulario (AA2-EV02)
 ├── proveedor/               Módulo de proveedores (AA3-EV01)
 │   ├── domain/  repository/  dto/  service/
+│   ├── controller/          API REST (AA5-EV03)
 │   └── web/                 Servlets
-└── usuario/                 Registro e inicio de sesión (AA5-EV01)
+├── compra/                  Entrada de mercancía (AA5-EV03)
+│   ├── domain/  repository/  dto/  service/  controller/
+├── venta/                   Ventas y anulaciones (AA5-EV03)
+│   ├── domain/  repository/  dto/  service/  controller/
+├── reporte/                 Reportes, solo consultas (AA5-EV03)
+│   ├── repository/  dto/  service/  controller/
+└── usuario/                 Registro e inicio de sesión (AA5-EV01) y roles (AA5-EV03)
     ├── domain/  repository/  dto/  service/
-    └── controller/          API REST /api/auth
+    └── controller/          API REST /api/auth y /api/usuarios
 
 src/main/webapp/WEB-INF/jsp/
 ├── fragmentos/              head, sidebar, header y footer compartidos
@@ -756,11 +939,13 @@ database/
 ├── schema.sql               Estructura completa de la base de datos
 ├── data.sql                 Categorías iniciales
 ├── usuario_aplicacion.sql   Usuario de la aplicación con mínimo privilegio
+├── promover_administrador.sql   Promoción del primer administrador (AA5-EV03)
 └── migrations/              Historial de cambios sobre la base de datos
 
-docs/postman/                Colección y entorno de Postman (AA5-EV01 y AA5-EV02)
+docs/api/openapi.json        Especificación OpenAPI (AA5-EV03)
+docs/postman/                Colecciones y entorno de Postman
 docs/pruebas/aa5-ev02/       Documento de pruebas y pantallazos (AA5-EV02)
-ENDPOINTS.md                 Endpoints de la API con ejemplos (AA5-EV02)
+ENDPOINTS.md                 Endpoints de la API con ejemplos
 
 frontend/                    Front-end en React del módulo de productos (AA4-EV03)
 ├── package.json             Dependencias y scripts (dev, build, lint, format, test)
@@ -771,6 +956,7 @@ frontend/                    Front-end en React del módulo de productos (AA4-EV
     ├── api/                 Cliente HTTP y servicios de la API
     ├── components/          layout/ (menú, encabezado, pie) y ui/ (alerta, campo, modal)
     ├── features/productos/  Páginas, componentes, validación y filtrado de productos
+    ├── features/sesion/     Inicio de sesión, token y roles (AA5-EV03)
     ├── hooks/               Título de la página
     ├── pages/               Página no encontrada
     ├── styles/              CSS del prototipo
@@ -796,7 +982,7 @@ Cada módulo se organiza por capas (`domain`, `repository`, `dto`, `service`, `w
 
 - Los commits siguen **Conventional Commits** en español (`feat(proveedor): ...`, `test(proveedor): ...`, `fix(proveedor): ...`).
 - Cada funcionalidad se desarrolla en una rama (`feat/modulo-proveedores`) y se integra a `main` mediante un Pull Request con merge commit.
-- Cada evidencia entregada se marca con una etiqueta de versión (`v1.0.0`, `v2.0.0`, `v3.0.0`, `v4.0.0`, `v5.0.0`, `v6.0.0`).
+- Cada evidencia entregada se marca con una etiqueta de versión (`v1.0.0`, `v2.0.0`, `v3.0.0`, `v4.0.0`, `v5.0.0`, `v6.0.0`, `v7.0.0`).
 - Los cambios en la base de datos se registran como migraciones numeradas. Una migración aplicada no se modifica.
 - El archivo `.env` con las credenciales está excluido del repositorio; `.env.example` sirve de plantilla.
 
@@ -857,7 +1043,7 @@ El archivo `.env` está excluido del repositorio.
 
 - **Productos:** http://localhost:8080/productos
 - **Proveedores:** http://localhost:8080/proveedores
-- **API REST:** http://localhost:8080/api/productos
+- **API REST (Swagger UI):** http://localhost:8080/swagger-ui.html (ver [API del proyecto](#api-del-proyecto-aa5-ev03))
 - **Servicio de autenticación:** http://localhost:8080/api/auth (ver [Servicio web de autenticación](#servicio-web-de-autenticación-aa5-ev01))
 - **Front-end en React:** http://localhost:5173, después de `npm install` y `npm run dev` en `frontend/` (ver [Front-end en React](#front-end-en-react-aa4-ev03))
 
@@ -872,10 +1058,11 @@ El archivo `.env` está excluido del repositorio.
 | `DELETE` | `/api/productos/{id}` | Eliminar | `204 No Content` / `404` / `409` |
 | `GET` | `/api/categorias` | Consultar categorías | `200 OK` |
 
-Los errores se responden en formato `ProblemDetail` (RFC 9457).
+Los errores se responden en formato `ProblemDetail` (RFC 9457). Desde AA5-EV03 todas las rutas exigen token.
 
 ```bash
 curl -i -X POST http://localhost:8080/api/productos \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"codigo":"7701234567890","nombre":"Arroz Diana 1kg","precio":4500.00,"stock":20,"fechaVencimiento":"2027-03-15","idCategoria":1}'
 ```
@@ -886,7 +1073,7 @@ curl -i -X POST http://localhost:8080/api/productos \
 ./mvnw clean test
 ```
 
-154 pruebas automatizadas: 47 del módulo de proveedores y 50 del servicio de autenticación (detalladas en [Pruebas automáticas](#pruebas-automáticas)). Por tipo:
+272 pruebas automatizadas. Las del servicio de autenticación están detalladas en [Pruebas automáticas](#pruebas-automáticas). Por tipo:
 
 | Tipo | Qué verifica | Requiere BD |
 |---|---|---|
@@ -895,11 +1082,12 @@ curl -i -X POST http://localhost:8080/api/productos \
 | Unitarias de servicios y validaciones | Reglas de negocio, validaciones de la solicitud y manejo de errores de la API. Los servicios se prueban con repositorios en memoria | No |
 | Integración de repositorios | Operaciones JDBC contra PostgreSQL, incluidas las restricciones de nombre único | Sí |
 | Seguridad y tokens | Cifrado de contraseñas, emisión y validación del JWT, y respuestas `401` y `403` | No |
-| Integración de autenticación | Registro, login y perfil con peticiones HTTP reales, y regresión de la API, las JSP y sus formularios sin token | Sí |
+| Integración de autenticación | Registro, login y perfil con peticiones HTTP reales, y regresión de la API con token y de las JSP y sus formularios sin token | Sí |
+| Integración de la API del proyecto | Matriz de roles, flujo de inventario, transacciones, ventas simultáneas y especificación OpenAPI | Sí |
 
 Los datos de prueba usan el prefijo `TEST-` (los correos, `test-`) y se eliminan al terminar. Las pruebas necesitan el archivo `.env` con las variables de la base de datos y `JWT_SECRET`.
 
-El front-end tiene 67 pruebas propias (`cd frontend && npm test`), descritas en [Front-end en React](#front-end-en-react-aa4-ev03).
+El front-end tiene 82 pruebas propias (`cd frontend && npm test`), descritas en [Front-end en React](#front-end-en-react-aa4-ev03).
 
 ## Repositorio
 
