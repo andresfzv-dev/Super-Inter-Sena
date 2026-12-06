@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 /**
  * Casos de uso de la gestión de proveedores (RF-04) y sus reglas de negocio.
  *
- * <p>No depende de servlets ni de JSP: la interfaz web actual y la futura API REST
+ * <p>No depende de servlets ni de JSP: la interfaz web y la API REST
  * usan este mismo servicio.
  */
 @Service
