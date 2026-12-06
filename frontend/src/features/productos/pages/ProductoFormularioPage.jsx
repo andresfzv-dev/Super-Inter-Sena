@@ -15,8 +15,8 @@ import {
 // Límite de Integer en Java, el tipo del id en el backend.
 const ID_MAXIMO = 2147483647;
 
-// El backend responde un 400 con un mensaje técnico en inglés cuando el id de la ruta no se puede
-// convertir a Integer, así que ese caso se resuelve aquí como un producto inexistente.
+// El backend responde 400 (formato inválido) cuando el id de la ruta no se puede convertir a
+// Integer. Para el usuario es un producto inexistente, así que ese caso se resuelve aquí.
 function esIdValido(idProducto) {
   return /^\d+$/.test(idProducto) && Number(idProducto) >= 1 && Number(idProducto) <= ID_MAXIMO;
 }

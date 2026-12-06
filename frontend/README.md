@@ -1,7 +1,8 @@
 # Super Inter – Front-end en React (módulo de productos)
 
 Aplicación de una sola página (SPA) que consume la API REST de productos del backend Spring Boot
-de este mismo repositorio. Evidencia GA7-220501096-AA4-EV03.
+de este mismo repositorio. Evidencia GA7-220501096-AA4-EV03; el inicio de sesión se agregó en
+GA7-220501096-AA5-EV03, cuando la API empezó a exigir token.
 
 ## Requisitos
 
@@ -43,11 +44,15 @@ Prettier solo formatea `src/**/*.{js,jsx}` para no reformatear los CSS copiados 
 
 | Ruta | Pantalla |
 |---|---|
+| `/login` | Inicio de sesión |
 | `/` | Redirige a `/productos` |
 | `/productos` | Listado con búsqueda por nombre, filtro por categoría y eliminación con ventana de confirmación |
 | `/productos/nuevo` | Registro de producto |
 | `/productos/:idProducto/editar` | Edición de producto |
 | `*` | Página no encontrada |
+
+Todas las rutas, excepto `/login`, exigen sesión iniciada. Solo los roles `ADMINISTRADOR` y
+`AUXILIAR_INVENTARIOS` ven los botones de registrar, editar y eliminar.
 
 ## Estructura
 
@@ -64,9 +69,10 @@ src/
 │   ├── filtrarProductos.js      búsqueda en el navegador
 │   ├── components/              TablaProductos, FiltrosProductos, FormularioProducto, DetalleProducto
 │   └── pages/                   ProductoListaPage y ProductoFormularioPage
+├── features/sesion/         inicio de sesión, token en sessionStorage, rutas protegidas y roles
 ├── hooks/                   título de la página (encabezado y document.title)
 ├── pages/                   PaginaNoEncontrada
-├── styles/                  CSS del prototipo GA6-220501096-AA4-EV03
+├── styles/                  CSS del prototipo GA6-220501096-AA4-EV03 y auth.css
 ├── test/                    configuración y datos de las pruebas
 └── utils/formato.js         formato de precio (COP) y fecha (dd/mm/aaaa)
 ```
@@ -79,5 +85,8 @@ src/
   sigue validando; sus errores 400 se muestran junto a cada campo y los 404 y 409 como alerta.
 - **Backend no disponible:** si `fetch` falla, o si el proxy de Vite responde 502, 503 o 504
   (lo que ocurre con el backend apagado), se muestra un mensaje de conexión.
+- **Token en `sessionStorage`:** se conserva al recargar y se borra al cerrar la pestaña. Un script
+  inyectado (XSS) podría leerlo; el detalle está en `features/sesion/sesion.js`.
+- **Respuesta 401:** `clienteHttp` borra la sesión y la aplicación vuelve a `/login` con un aviso.
 - **Botón ☰:** en la copia de `layout.css` y `responsive.css` se aumentó la especificidad del
   selector del botón, porque `.btn` (que se carga después) lo dejaba visible en escritorio.

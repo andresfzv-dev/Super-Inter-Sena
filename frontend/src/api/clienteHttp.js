@@ -1,3 +1,5 @@
+import { cerrarSesion, obtenerEstado } from '../features/sesion/sesion';
+
 const MENSAJE_SIN_CONEXION =
   'No se pudo conectar con el servidor. Verifique que el backend esté en ejecución.';
 
@@ -31,7 +33,8 @@ function interpretarCuerpo(texto) {
 }
 
 /**
- * Único punto de salida hacia la API: unifica los encabezados y la conversión de errores.
+ * Único punto de salida hacia la API: unifica los encabezados, el envío del token y la conversión
+ * de errores. Un 401 con token borra la sesión, y RutaProtegida lleva a /login.
  *
  * @param {string} ruta ruta relativa, por ejemplo /api/productos
  * @param {{ metodo?: string, cuerpo?: unknown }} [opciones]
@@ -40,6 +43,7 @@ function interpretarCuerpo(texto) {
  */
 export async function solicitar(ruta, { metodo = 'GET', cuerpo } = {}) {
   const hayCuerpo = cuerpo !== undefined;
+  const token = obtenerEstado().sesion?.token;
   let respuesta;
 
   try {
@@ -47,6 +51,7 @@ export async function solicitar(ruta, { metodo = 'GET', cuerpo } = {}) {
       method: metodo,
       headers: {
         Accept: 'application/json',
+        ...(token && { Authorization: `Bearer ${token}` }),
         ...(hayCuerpo && { 'Content-Type': 'application/json' }),
       },
       ...(hayCuerpo && { body: JSON.stringify(cuerpo) }),
@@ -60,6 +65,12 @@ export async function solicitar(ruta, { metodo = 'GET', cuerpo } = {}) {
   }
 
   const datos = respuesta.status === 204 ? null : interpretarCuerpo(await respuesta.text());
+
+  // Un 401 sin token es un inicio de sesión fallido y lo muestra LoginPage. Se compara con el
+  // token actual para que una respuesta atrasada no cierre una sesión que se acaba de iniciar.
+  if (respuesta.status === 401 && token && token === obtenerEstado().sesion?.token) {
+    cerrarSesion({ expirada: true });
+  }
 
   if (!respuesta.ok) {
     throw new ErrorApi(
